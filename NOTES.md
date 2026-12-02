@@ -713,3 +713,10 @@ An upstream draft is in my private notes. Upstream main still has both.
   whole `make mutate`).
 - Rebased onto devel after `results/2026-11-08-2.0.32-2.0.34/` landed: the page lists it among the release runs
   (2.0.32 to 2.0.35, idle by the preflight), so the 2.0.32-2.0.35 cycles left above are in. `make test` passes.
+
+## Release v1.2.0: llama-token and the dashboard (2026-12-02)
+
+- PR #6, CI green, merged as 7018587, tag `v1.2.0`, GitHub release. A minor release: the sixteenth workload,
+  `llama-token`, with its run of record (`results/2026-11-25-2.0.40/`), and the dashboard. GitHub Pages is on with
+  GitHub Actions as its source; the merge's Dashboard run (46806976073) drew and deployed the site, and
+  https://nuxyel.github.io/metalbend/ answers 200.
