@@ -1,0 +1,16 @@
+# bad: [4196f030447ad669a56a6fefa061203d8d0c1d5b] Bend 2.0.41
+# good: [624dd9f4607cd29b0871a9b96d413bfb11e92f52] Bend 2.0.40
+git bisect start '--no-checkout' '4196f030447ad669a56a6fefa061203d8d0c1d5b' '624dd9f4607cd29b0871a9b96d413bfb11e92f52'
+# bad: [38103b3d46425026eff2d16bef93684967bee992] fix(comp): a rejected recursive instance keys apart from a type named <name>false (#2112) (#2143)
+git bisect bad 38103b3d46425026eff2d16bef93684967bee992
+# bad: [453770473aacaae7334e189034713dcfd82f4562] fix(demos): app_slash_boss_3d's laws keep a frame with no Esc and no Close going (#2100)
+git bisect bad 453770473aacaae7334e189034713dcfd82f4562
+# good: [ca77ef289bf6e199a0cb95adb9804c0f58d991f0] perf(js): char_len reads the code point once (#2085)
+git bisect good ca77ef289bf6e199a0cb95adb9804c0f58d991f0
+# good: [a9ff15619f660e0c58d126536cdbbb72d02974ca] fix(io): a JS TCP.recv's max is a cap, not its buffer size (#2084)
+git bisect good a9ff15619f660e0c58d126536cdbbb72d02974ca
+# bad: [d60b4c68403efa090177b9fc7fbb18fd8ebd410d] fix(runtime): a device lane that misses the heap stops at its next step (#1924) (#2087)
+git bisect bad d60b4c68403efa090177b9fc7fbb18fd8ebd410d
+# good: [737cd8e89530ea9f9376957c8f5d08f57f6ce367] test(io): every test file gets a fresh /tmp name, and a gate's shard its own directory (#2089)
+git bisect good 737cd8e89530ea9f9376957c8f5d08f57f6ce367
+# first 'bad' commit: [d60b4c68403efa090177b9fc7fbb18fd8ebd410d] fix(runtime): a device lane that misses the heap stops at its next step (#1924) (#2087)
