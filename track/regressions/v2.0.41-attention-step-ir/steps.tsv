@@ -1,0 +1,7 @@
+commit	verdict	ir	d1_misses	bits	why	subject
+38103b3d46425026eff2d16bef93684967bee992	bad	28979398496	243396498	ok	instructions +59.59% from the good end (+59.58% at the bad end)	fix(comp): a rejected recursive instance keys apart from a type named <name>false (#2112) (#2143)
+453770473aacaae7334e189034713dcfd82f4562	bad	28979398030	243396498	ok	instructions +59.59% from the good end (+59.58% at the bad end)	fix(demos): app_slash_boss_3d's laws keep a frame with no Esc and no Close going (#2100)
+ca77ef289bf6e199a0cb95adb9804c0f58d991f0	good	18159060910	243396498	ok	instructions +0.00% from the good end (+59.58% at the bad end)	perf(js): char_len reads the code point once (#2085)
+a9ff15619f660e0c58d126536cdbbb72d02974ca	good	18159060910	243396498	ok	instructions +0.00% from the good end (+59.58% at the bad end)	fix(io): a JS TCP.recv's max is a cap, not its buffer size (#2084)
+d60b4c68403efa090177b9fc7fbb18fd8ebd410d	bad	28979398030	243396498	ok	instructions +59.59% from the good end (+59.58% at the bad end)	fix(runtime): a device lane that misses the heap stops at its next step (#1924) (#2087)
+737cd8e89530ea9f9376957c8f5d08f57f6ce367	good	18159060910	243396498	ok	instructions +0.00% from the good end (+59.58% at the bad end)	test(io): every test file gets a fresh /tmp name, and a gate's shard its own directory (#2089)

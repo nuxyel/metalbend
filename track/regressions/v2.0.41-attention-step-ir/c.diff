@@ -1,0 +1,4109 @@
+--- 737cd8e89530.c
++++ d60b4c68403e.c
+@@ -124,7 +124,7 @@
+ #define WL_JMP(F)  __attribute__((musttail)) return WL_##F(WL_ALL)
+ #define WL_DYN(F)  __attribute__((musttail)) return wl_tab[F](WL_ALL)
+ #endif
+-#define WL_SPIN     for (;;) { if (err_spun(e.mem, &wpoll)) { return 0; }
++#define WL_SPIN     for (u32 wpoll = 0;;) { if (err_spun(e, &wpoll)) { return 0; }
+ #define WL_SPUN     } break;
+ #define WL_AGAIN(F) continue
+ 
+@@ -177,6 +177,9 @@
+ typedef struct {
+   DEV u64* mem;
+   DEV u64* alc;
++#if DEVICE
++  THR u32* stop;
++#endif
+ } Env;
+ 
+ typedef struct {
+@@ -308,7 +311,7 @@
+ #define KEEP_WORDS CHUNK
+ #define f32_show(e, x) (err_post(e.mem, ERR_FIDS), 0)
+ #define f32_read(e, s) (err_post(e.mem, ERR_FIDS), 0)
+-#define corpus_grow(H, n) false
++#define corpus_grow(H, n) (*e.stop = 1, false)
+ 
+ #endif
+ 
+@@ -1322,6 +1325,8 @@
+   a32_cmpx(a32_at(H, H_ERROR_CODE), 0, code);
+ }
+ 
++#define err_spun(e, n) (*e.stop || (++*n & 4095) == 0 && err_seen(e.mem))
++
+ #else
+ 
+ static const char* ERR_TEXT[] = { "",
+@@ -1356,6 +1361,8 @@
+   err_fail(ERR_TEXT[code]);
+ }
+ 
++#define err_spun(e, n) 0
++
+ // Flush if free, report the fault, then re-raise its signal.
+ static void err_trap(int sig) {
+   static const char line[] = "bend: memory fault (machine stack overflow?)\n";
+@@ -1368,7 +1375,6 @@
+ #endif
+ 
+ #define err_seen(H)    (DEVICE && a32_load(a32_at(H, H_ERROR_CODE)) != 0)
+-#define err_spun(H, n) ((++*(n) & 4095) == 0 && err_seen(H))
+ 
+ #if __METAL_VERSION__ >= 320
+ #define err_peek(H) *(volatile DEV u32*)a32_at(H, H_ERROR_CODE)
+@@ -1728,7 +1734,7 @@
+       }
+     }
+     for (;;) {
+-      if (err_spun(H, &step) || cur == 0) {
++      if (err_spun(e, &step) || cur == 0) {
+         return;
+       }
+       u64  loc = cur & LOC_MASK;
+@@ -2373,13 +2379,12 @@
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_cfg_stop(Env e, THR Term* o, u32 r0);
+ 
+ INLINE Term spin_Bool_pick(Env e, THR Term* o, u32 r0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   u32 _c_0 = r0;
+   Term _a_0 = r1;
+   Term _b_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     if (_c_0 == 0) {
+       term_sink(e, _a_0);
+       o[0] = _b_0;
+@@ -2393,10 +2398,9 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pick0(Env e, THR Term* o, u32 r0, u32 r1) {
+-  u32 wpoll = 0;
+   u32 _b_0 = r0;
+   u32 _v_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     if (_b_0 == 1) {
+       o[0] = _v_0;
+     } else {
+@@ -2408,7 +2412,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_gfix(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, u32 r5, Term r6, u64 q6, u32 r7) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h6 = r6;
+   Term _k_0 = r0;
+@@ -2467,10 +2470,9 @@
+ }
+ 
+ INLINE Term spin_F32_max(Env e, THR Term* o, u32 r0, u32 r1) {
+-  u32 wpoll = 0;
+   u32 _a_0 = r0;
+   u32 _b_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_Bool_pick(e, _o_0, ((u64)(f32_unbox(_a_0) < f32_unbox(_b_0))), _b_0, blk_loc(e.mem, _b_0), _a_0, blk_loc(e.mem, _a_0)) == 0) {
+       return 0;
+@@ -2482,7 +2484,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pdiv(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, Term r4, u64 q4, u32 r5) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term _k_0 = r0;
+   u32 _idx_0 = r1;
+@@ -2527,7 +2528,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_g7(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, Term r12, u64 q12, Term r13, u64 q13, u32 r14) {
+-  u32 wpoll = 0;
+   Term h12 = r12;
+   Term h13 = r13;
+   u32 _v0_0 = r0;
+@@ -2545,7 +2545,7 @@
+   Term _t_0 = r12;
+   Term _r_0 = r13;
+   u32 _r_1 = r14;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_q0_0, +, 7ull);
+     Term _o_1[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pick0(e, _o_1, U32_BIN(_a_0, <, _lim_0), _r_1) == 0) {
+@@ -2577,7 +2577,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_dot0(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, Term r5, u64 q5, Term r6, u64 q6) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h6 = r6;
+   Term _k_0 = r0;
+@@ -2587,7 +2586,7 @@
+   u32 _sb_0 = r4;
+   Term _a_0 = r5;
+   Term _b_0 = r6;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _a_0 == h5 ? q5 : blk_loc(e.mem, _a_0);
+     Term _at_1 = blk_at(_a_0, _ia_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -2607,7 +2606,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_g_set2(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3, Term r4, u64 q4, u32 r5) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h4 = r4;
+   Term _t_0 = r0;
+@@ -2616,7 +2614,7 @@
+   Term _r_0 = r3;
+   Term _r_1 = r4;
+   u32 _r_2 = r5;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r_0 == h3 ? q3 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, _off_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -2635,13 +2633,12 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_acc_set(Env e, THR Term* o, u32 r0, u32 r1, Term r2, u64 q2, u32 r3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   u32 _idx_0 = r0;
+   u32 _s_0 = r1;
+   Term _r_0 = r2;
+   u32 _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r_0 == h2 ? q2 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, _idx_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -2653,7 +2650,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pacc(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u32 r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, u32 r9) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -2723,7 +2719,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_hb5(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -2740,7 +2735,7 @@
+   Term _r_0 = r5;
+   Term _r_1 = r6;
+   Term _r_2 = r7;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _r_0);
+     o[0] = _q_0;
+     o[1] = _k_0;
+@@ -2755,7 +2750,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pmax(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3, u32 r4) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term _k_0 = r0;
+   u32 _idx_0 = r1;
+@@ -2797,7 +2791,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pexp(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, u32 r5) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term _k_0 = r0;
+   u32 _idx_0 = r1;
+@@ -2846,13 +2839,12 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_psm3(Env e, THR Term* o, Term r0, u32 r1, Term r2, u64 q2, u32 r3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term _k_0 = r0;
+   u32 _off_0 = r1;
+   Term _r_0 = r2;
+   u32 _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r_0 == h2 ? q2 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, _off_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -2868,7 +2860,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_g6(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, Term r11, u64 q11, Term r12, u64 q12, u32 r13) {
+-  u32 wpoll = 0;
+   Term h11 = r11;
+   Term h12 = r12;
+   u32 _v0_0 = r0;
+@@ -2885,7 +2876,7 @@
+   Term _t_0 = r11;
+   Term _r_0 = r12;
+   u32 _r_1 = r13;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_q0_0, +, 6ull);
+     Term _o_1[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pick0(e, _o_1, U32_BIN(_a_0, <, _lim_0), _r_1) == 0) {
+@@ -2907,7 +2898,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_gw(Env e, THR Term* o, Term r0, u64 q0, u32 r1, Term r2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h3 = r3;
+   Term _xs_0 = r0;
+@@ -2943,7 +2933,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_gr3(Env e, THR Term* o, u32 r0, u32 r1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term h4 = r4;
+@@ -2955,7 +2944,7 @@
+   Term _p_0 = r4;
+   Term _w_0 = r5;
+   Term _w_1 = r6;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[3];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_dot0(e, _o_0, _w_1, _off_0, _off_0, 1ull, 1ull, _w_0, _w_0 == h5 ? q5 : blk_loc(e.mem, _w_0), _p_0, _p_0 == h4 ? q4 : blk_loc(e.mem, _p_0)) == 0) {
+       return 0;
+@@ -2975,7 +2964,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_hb4(Env e, THR Term* o, Term r0, Term r1, Term r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term h6 = r6;
+@@ -2998,7 +2986,7 @@
+   Term _r_0 = r10;
+   Term _r_1 = r11;
+   Term _r_2 = r12;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _r_0);
+     Term _a_0 = nat_mul(e, _t_0, _hd_0);
+     Term _o_0[3];
+@@ -3026,13 +3014,12 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pmax0(Env e, THR Term* o, Term r0, u32 r1, Term r2, u64 q2, u32 r3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term _k_0 = r0;
+   u32 _idx_0 = r1;
+   Term _r_0 = r2;
+   u32 _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     if (_k_0 == 0) {
+       o[0] = _r_0;
+       o[1] = _r_1;
+@@ -3054,13 +3041,12 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_psm2(Env e, THR Term* o, Term r0, u32 r1, Term r2, u64 q2, u32 r3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term _k_0 = r0;
+   u32 _off_0 = r1;
+   Term _r_0 = r2;
+   u32 _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r_0 == h2 ? q2 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, _off_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -3080,7 +3066,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_g5(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, Term r10, u64 q10, Term r11, u64 q11, u32 r12) {
+-  u32 wpoll = 0;
+   Term h10 = r10;
+   Term h11 = r11;
+   u32 _v0_0 = r0;
+@@ -3096,7 +3081,7 @@
+   Term _t_0 = r10;
+   Term _r_0 = r11;
+   u32 _r_1 = r12;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_q0_0, +, 5ull);
+     Term _o_1[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pick0(e, _o_1, U32_BIN(_a_0, <, _lim_0), _r_1) == 0) {
+@@ -3118,7 +3103,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_drow(Env e, THR Term* o, Term r0, Term r1, u32 r2, u32 r3, u32 r4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, u32 r8) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h6 = r6;
+   Term h7 = r7;
+@@ -3180,7 +3164,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_gr2(Env e, THR Term* o, u32 r0, u32 r1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term h4 = r4;
+@@ -3193,7 +3176,7 @@
+   Term _r_0 = r4;
+   Term _r_1 = r5;
+   Term _r_2 = r6;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_gw(e, _o_0, _r_2, _r_2 == h6 ? q6 : blk_loc(e.mem, _r_2), _off_0, 0ull, _g_0, _g_0 == h3 ? q3 : blk_loc(e.mem, _g_0)) == 0) {
+       return 0;
+@@ -3213,7 +3196,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_grow(Env e, THR Term* o, Term r0, Term r1, Term r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -3230,7 +3212,7 @@
+   Term _v_0 = r9;
+   Term _p_0 = r10;
+   Term _g_0 = r11;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = ((u64)(u32)(_i_0));
+     Term _a_1 = ((u64)(u32)(_t_0));
+     Term _a_2 = ((u64)(u32)(_i_0));
+@@ -3261,7 +3243,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pmul(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u32 r4, u32 r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, u32 r11) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -3341,7 +3322,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_hb3(Env e, THR Term* o, Term r0, Term r1, Term r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term h6 = r6;
+@@ -3364,7 +3344,7 @@
+   Term _r_0 = r10;
+   Term _r_1 = r11;
+   Term _r_2 = r12;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _t_0, _hd_0);
+     Term _o_0[3];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_dot0(e, _o_0, _t_0, 0ull, _hc_0, ((u64)(u32)(_t_0)), ((u64)(u32)(_w_0)), _r_0, _r_0 == h10 ? q10 : blk_loc(e.mem, _r_0), _q_0, _q_0 == h4 ? q4 : blk_loc(e.mem, _q_0)) == 0) {
+@@ -3391,7 +3371,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rcat(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _xs_0 = r0;
+@@ -3418,12 +3397,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_psmc(Env e, THR Term* o, Term r0, u32 r1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term _n_0 = r0;
+   u32 _off_0 = r1;
+   Term _p_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _p_0 == h2 ? q2 : blk_loc(e.mem, _p_0);
+     Term _at_1 = blk_at(_p_0, _off_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -3443,7 +3421,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pr_of(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -3451,7 +3428,7 @@
+   Term _k_0 = r1;
+   Term _r_0 = r2;
+   Term _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _k_0;
+     o[2] = _r_0;
+@@ -3462,7 +3439,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_g4(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, Term r9, u64 q9, Term r10, u64 q10, u32 r11) {
+-  u32 wpoll = 0;
+   Term h9 = r9;
+   Term h10 = r10;
+   u32 _v0_0 = r0;
+@@ -3477,7 +3453,7 @@
+   Term _t_0 = r9;
+   Term _r_0 = r10;
+   u32 _r_1 = r11;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_q0_0, +, 4ull);
+     Term _o_1[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pick0(e, _o_1, U32_BIN(_a_0, <, _lim_0), _r_1) == 0) {
+@@ -3499,9 +3475,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_zeros_a(Env e, THR Term* o, Term r0) {
+-  u32 wpoll = 0;
+   Term _n_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_depth(e, _o_0, _n_0) == 0) {
+       return 0;
+@@ -3515,7 +3490,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_grows(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12, Term r13) {
+-  u32 wpoll = 0;
+   Term h9 = r9;
+   Term h10 = r10;
+   Term h11 = r11;
+@@ -3582,7 +3556,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_hb2(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, u32 r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12, Term r13, u64 q13, Term r14, u64 q14) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -3607,7 +3580,7 @@
+   Term _r_1 = r12;
+   Term _r_2 = r13;
+   Term _r_3 = r14;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _t_0, _hd_0);
+     Term _o_0[3];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_dot0(e, _o_0, _t_0, 0ull, _kc_0, 1ull, ((u64)(u32)(_kvw_0)), _r_3, _r_3 == h14 ? q14 : blk_loc(e.mem, _r_3), _k_0, _k_0 == h7 ? q7 : blk_loc(e.mem, _k_0)) == 0) {
+@@ -3634,7 +3607,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pw(Env e, THR Term* o, Term r0, u64 q0, u32 r1, u32 r2, Term r3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h4 = r4;
+   Term _xs_0 = r0;
+@@ -3673,7 +3645,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_prow3(Env e, THR Term* o, u32 r0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term h3 = r3;
+@@ -3682,7 +3653,7 @@
+   Term _k_0 = r2;
+   Term _w_0 = r3;
+   Term _w_1 = r4;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_psmc(e, _o_0, _w_1, _off_0, _w_0, _w_0 == h3 ? q3 : blk_loc(e.mem, _w_0)) == 0) {
+       return 0;
+@@ -3701,7 +3672,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_g3(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, u32 r10) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   u32 _v0_0 = r0;
+@@ -3715,7 +3685,7 @@
+   Term _t_0 = r8;
+   Term _r_0 = r9;
+   u32 _r_1 = r10;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_q0_0, +, 3ull);
+     Term _o_1[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pick0(e, _o_1, U32_BIN(_a_0, <, _lim_0), _r_1) == 0) {
+@@ -3737,7 +3707,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_probs(Env e, THR Term* o, Term r0, Term r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, Term r7, u64 q7, Term r8, u64 q8) {
+-  u32 wpoll = 0;
+   Term h7 = r7;
+   Term h8 = r8;
+   Term _t_0 = r0;
+@@ -3749,7 +3718,7 @@
+   u32 _kc_0 = r6;
+   Term _q_0 = r7;
+   Term _k_0 = r8;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_zeros_a(e, _o_0, nat_mul(e, _t_0, _t_0)) == 0) {
+       return 0;
+@@ -3771,7 +3740,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_hb1(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, u32 r4, u32 r5, u32 r6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12, Term r13, u64 q13, Term r14, u64 q14) {
+-  u32 wpoll = 0;
+   Term h7 = r7;
+   Term h8 = r8;
+   Term h9 = r9;
+@@ -3795,7 +3763,7 @@
+   Term _r_0 = r12;
+   Term _r_1 = r13;
+   Term _r_2 = r14;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_zeros_a(e, _o_0, nat_mul(e, _t_0, _t_0)) == 0) {
+       return 0;
+@@ -3825,7 +3793,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_qrow(Env e, THR Term* o, Term r0, Term r1, u32 r2, u32 r3, u32 r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term _i_0 = r0;
+@@ -3836,7 +3803,7 @@
+   u32 _kc_0 = r5;
+   Term _q_0 = r6;
+   Term _k_0 = r7;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = ((u64)(u32)(_i_0));
+     Term _a_1 = U32_BIN(_a_0, *, _qs_0);
+     Term _a_2 = ((u64)(u32)(_i_0));
+@@ -3859,7 +3826,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_prow2(Env e, THR Term* o, u32 r0, u32 r1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term h4 = r4;
+@@ -3870,7 +3836,7 @@
+   Term _r_0 = r3;
+   Term _r_1 = r4;
+   Term _r_2 = r5;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pw(e, _o_0, _r_2, _r_2 == h5 ? q5 : blk_loc(e.mem, _r_2), _off_0, _sc_0, 0ull, _p_0, _p_0 == h2 ? q2 : blk_loc(e.mem, _p_0)) == 0) {
+       return 0;
+@@ -3889,7 +3855,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_prow(Env e, THR Term* o, Term r0, Term r1, Term r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -3904,7 +3869,7 @@
+   Term _q_0 = r8;
+   Term _k_0 = r9;
+   Term _p_0 = r10;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = ((u64)(u32)(_i_0));
+     Term _a_1 = ((u64)(u32)(_t_0));
+     Term _o_0[3];
+@@ -3925,7 +3890,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_sdot(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, Term r6, u64 q6, u32 r7, Term r8, u64 q8, u32 r9) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h8 = r8;
+   Term _k_0 = r0;
+@@ -3980,13 +3944,12 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_cwr(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   u32 _ac_0 = r0;
+   u32 _idx_0 = r1;
+   u32 _x_0 = r2;
+   Term _c_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     if (_ac_0 == 1) {
+       Term _at_0 = _c_0 == h3 ? q3 : blk_loc(e.mem, _c_0);
+       Term _at_1 = blk_at(_c_0, _idx_0, 0);
+@@ -4009,7 +3972,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_cell(Env e, THR Term* o, Term r0, u32 r1, Term r2, u32 r3, u32 r4, Term r5, u64 q5, Term r6, u64 q6) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h6 = r6;
+   Term _tk_0 = r0;
+@@ -4019,7 +3981,7 @@
+   u32 _j_0 = r4;
+   Term _a_0 = r5;
+   Term _b_0 = r6;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _a_0 == h5 ? q5 : blk_loc(e.mem, _a_0);
+     Term _at_1 = blk_at(_a_0, U32_BIN(_i_0, *, _tku_0), 3);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -4057,7 +4019,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_g2(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, Term r7, u64 q7, Term r8, u64 q8, u32 r9) {
+-  u32 wpoll = 0;
+   Term h7 = r7;
+   Term h8 = r8;
+   u32 _v0_0 = r0;
+@@ -4070,7 +4031,7 @@
+   Term _t_0 = r7;
+   Term _r_0 = r8;
+   u32 _r_1 = r9;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_q0_0, +, 2ull);
+     Term _o_1[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pick0(e, _o_1, U32_BIN(_a_0, <, _lim_0), _r_1) == 0) {
+@@ -4092,13 +4053,12 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_comb(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+-  u32 wpoll = 0;
+   Term _rot_0 = r0;
+   u32 _s0_0 = r1;
+   u32 _s1_0 = r2;
+   u32 _s2_0 = r3;
+   u32 _s3_0 = r4;
+-  WL_SPIN
++  for (;;) {
+     if (_rot_0 == 0) {
+       Term _a_0 = f32_rewrap(f32_unbox(_s0_0) + f32_unbox(_s1_0));
+       Term _a_1 = f32_rewrap(f32_unbox(_s2_0) + f32_unbox(_s3_0));
+@@ -4122,7 +4082,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_block_out(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, u64 q5) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term _t_0 = r0;
+   Term _c_0 = r1;
+@@ -4130,7 +4089,7 @@
+   Term _r0_0 = r3;
+   Term _c0_0 = r4;
+   Term _src_0 = r5;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _t_0, _c_0);
+     Term _a_1 = nat_mul(e, _r0_0, _ow_0);
+     Term _a_2 = nat_chk(e, _a_1 + _c0_0);
+@@ -4155,7 +4114,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bu4(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h4 = r4;
+   Term h5 = r5;
+@@ -4177,7 +4135,7 @@
+   Term _v_0 = r9;
+   Term _r_0 = r10;
+   Term _r_1 = r11;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_zeros_a(e, _o_0, nat_mul(e, _t_0, _gw_0)) == 0) {
+       return 0;
+@@ -4212,7 +4170,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_head_cols(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, u32 r5, Term r6) {
+-  u32 wpoll = 0;
+   Term _dm_0 = r0;
+   Term _dm_1 = r1;
+   Term _dm_2 = r2;
+@@ -4220,7 +4177,7 @@
+   Term _dm_4 = r4;
+   u32 _dm_5 = r5;
+   Term _hi_0 = r6;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _hi_0, _dm_2);
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_kv_of(e, _o_0, _hi_0, _dm_1) == 0) {
+@@ -4235,7 +4192,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_head_bwd(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, u32 r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12, Term r13, u64 q13, Term r14, u64 q14) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -4258,7 +4214,7 @@
+   Term _s_4 = r12;
+   Term _s_5 = r13;
+   Term _s_6 = r14;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[3];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_probs(e, _o_0, _dm_0, _dm_2, _dm_5, ((u64)(u32)(_dm_3)), _cols_0, ((u64)(u32)(_dm_4)), _cols_1, _s_0, _s_0 == h8 ? q8 : blk_loc(e.mem, _s_0), _s_1, _s_1 == h9 ? q9 : blk_loc(e.mem, _s_1)) == 0) {
+       return 0;
+@@ -4280,7 +4236,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_cols_in(Env e, THR Term* o, Term r0, Term r1, u32 r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term _t_0 = r0;
+@@ -4289,7 +4244,7 @@
+   u32 _oc_0 = r3;
+   Term _src_0 = r4;
+   Term _dst_0 = r5;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _t_0, _c_0);
+     Term _at_0 = _src_0 == h4 ? q4 : blk_loc(e.mem, _src_0);
+     Term _at_1 = blk_at(_src_0, 0ull, 0);
+@@ -4309,10 +4264,9 @@
+ }
+ 
+ INLINE Term spin_Nat_div(Env e, THR Term* o, Term r0, Term r1) {
+-  u32 wpoll = 0;
+   Term _a_0 = r0;
+   Term _b_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _a_1 = (_b_0 == 0 ? 0 : _a_0 / _b_0);
+     Term _a_2 = (_b_0 == 0 ? _a_0 : _a_0 % _b_0);
+     Term _o_0[1];
+@@ -4326,7 +4280,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_prows(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12) {
+-  u32 wpoll = 0;
+   Term h9 = r9;
+   Term h10 = r10;
+   Term h11 = r11;
+@@ -4388,7 +4341,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_fs_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -4399,7 +4351,7 @@
+   Term _r_0 = r2;
+   Term _r_1 = r3;
+   Term _r_2 = r4;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _r_0);
+     o[0] = _q_0;
+     o[1] = _k_0;
+@@ -4411,7 +4363,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_cb_row(Env e, THR Term* o, u32 r0, Term r1, u32 r2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h4 = r4;
+   u32 _ac_0 = r0;
+@@ -4456,7 +4407,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_lcols(Env e, THR Term* o, Term r0, Term r1, u32 r2, Term r3, u32 r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, u32 r9) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -4515,10 +4465,9 @@
+ }
+ 
+ INLINE Term spin_List_reverse(Env e, THR Term* o, Term r0, u64 q0) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term _xs_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     Term _a_0 = term_pak(CID_Nil, 0);
+     if (spin_List_reverse_go(e, _o_0, _xs_0, _xs_0 == h0 ? q0 : blk_loc(e.mem, _xs_0), _a_0, _a_0 == h0 ? q0 : blk_loc(e.mem, _a_0)) == 0) {
+@@ -4531,7 +4480,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_g1(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7, u32 r8) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   u32 _v0_0 = r0;
+@@ -4543,7 +4491,7 @@
+   Term _t_0 = r6;
+   Term _r_0 = r7;
+   u32 _r_1 = r8;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_q0_0, +, 1ull);
+     Term _o_1[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pick0(e, _o_1, U32_BIN(_a_0, <, _lim_0), _r_1) == 0) {
+@@ -4565,7 +4513,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_dot(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, Term r7, u64 q7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, u32 r13, u32 r14, u32 r15, Term r16, u64 q16, u32 r17, u32 r18, u32 r19, u32 r20, u32 r21, u32 r22, u32 r23, u32 r24) {
+-  u32 wpoll = 0;
+   Term h7 = r7;
+   Term h16 = r16;
+   Term _tk_0 = r0;
+@@ -4693,7 +4640,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_fin(Env e, THR Term* o, Term r0, Term r1, u64 q1, Term r2, u64 q2, u32 r3, u32 r4, u32 r5, u32 r6) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _rot_0 = r0;
+@@ -4703,7 +4649,7 @@
+   u32 _d_3 = r4;
+   u32 _d_4 = r5;
+   u32 _d_5 = r6;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_comb(e, _o_0, _rot_0, _d_2, _d_3, _d_4, _d_5) == 0) {
+       return 0;
+@@ -4717,7 +4663,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bu3(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12, Term r13, u64 q13) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -4740,7 +4685,7 @@
+   Term _k_0 = r11;
+   Term _r_0 = r12;
+   Term _r_1 = r13;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_block_out(e, _o_0, _t_0, _gw_0, _w_0, _r0_0, _qc_0, _dd_0, _dd_0 == h8 ? q8 : blk_loc(e.mem, _dd_0)) == 0) {
+       return 0;
+@@ -4760,7 +4705,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bheads(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12, Term r13, u64 q13, Term r14, u64 q14) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -4840,7 +4784,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bg_fin(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term h6 = r6;
+@@ -4863,7 +4806,7 @@
+   Term _s_4 = r10;
+   Term _s_5 = r11;
+   Term _s_6 = r12;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _j_0, _hd_0);
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_cols_in(e, _o_0, _t_0, _hd_0, ((u64)(u32)(_kvw_0)), ((u64)(u32)(_a_0)), _s_5, _s_5 == h11 ? q11 : blk_loc(e.mem, _s_5), _dk_0, _dk_0 == h4 ? q4 : blk_loc(e.mem, _dk_0)) == 0) {
+@@ -4887,7 +4830,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_fu3(Env e, THR Term* o, Term r0, Term r1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term h4 = r4;
+@@ -4904,7 +4846,7 @@
+   Term _k_0 = r6;
+   Term _r_0 = r7;
+   Term _r_1 = r8;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_zeros_a(e, _o_0, nat_mul(e, _t_0, _gw_0)) == 0) {
+       return 0;
+@@ -4927,10 +4869,9 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_kv_of(Env e, THR Term* o, Term r0, Term r1) {
+-  u32 wpoll = 0;
+   Term _hi_0 = r0;
+   Term _g_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_Nat_div(e, _o_0, _hi_0, _g_0) == 0) {
+       return 0;
+@@ -4942,7 +4883,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_head_f2(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, u32 r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -4959,7 +4899,7 @@
+   Term _r_0 = r8;
+   Term _r_1 = r9;
+   Term _r_2 = r10;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _t_0, _hd_0);
+     Term _o_1[3];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_dot0(e, _o_1, _t_0, 0ull, _kc_0, 1ull, ((u64)(u32)(_kvw_0)), _r_2, _r_2 == h10 ? q10 : blk_loc(e.mem, _r_2), _v_0, _v_0 == h6 ? q6 : blk_loc(e.mem, _v_0)) == 0) {
+@@ -4983,7 +4923,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pmul_copy(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, Term r5, u64 q5, Term r6, u64 q6, u32 r7) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h6 = r6;
+   Term _left_0 = r0;
+@@ -5043,12 +4982,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_a2_b(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _r_0 = r0;
+   Term _r_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _r_0);
+     o[0] = _r_1;
+   break;
+@@ -5057,7 +4995,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_lines(Env e, THR Term* o, Term r0, Term r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term _cnt_0 = r0;
+@@ -5108,12 +5045,11 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_pk_b2(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _r_0 = r0;
+   Term _r_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _r_0;
+     o[1] = _r_1;
+   break;
+@@ -5122,7 +5058,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_cols(Env e, THR Term* o, u32 r0, Term r1, Term r2, u32 r3, Term r4, u32 r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -5182,7 +5117,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_rows(Env e, THR Term* o, u32 r0, Term r1, Term r2, Term r3, u32 r4, Term r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -5238,14 +5172,13 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_tg_c(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _g_0 = r0;
+   Term _g_1 = r1;
+   Term _g_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _g_0);
+     term_sink(e, _g_1);
+     o[0] = _g_2;
+@@ -5255,7 +5188,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_lrows(Env e, THR Term* o, Term r0, Term r1, Term r2, u32 r3, Term r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -5309,14 +5241,13 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_lfin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _l_0 = r0;
+   Term _l_1 = r1;
+   Term _l_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _l_0);
+     term_sink(e, _l_1);
+     Term _o_0[1];
+@@ -5330,7 +5261,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_cb_rows(Env e, THR Term* o, u32 r0, Term r1, u32 r2, u32 r3, Term r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   u32 _ac_0 = r0;
+@@ -5376,7 +5306,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_g0(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Term r5, u64 q5, Term r6, u64 q6, u32 r7) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h6 = r6;
+   u32 _q0_0 = r0;
+@@ -5387,7 +5316,7 @@
+   Term _t_0 = r5;
+   Term _r_0 = r6;
+   u32 _r_1 = r7;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_q0_0, +, 0ull);
+     Term _o_1[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pick0(e, _o_1, U32_BIN(_a_0, <, _lim_0), _r_1) == 0) {
+@@ -5409,7 +5338,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_set(Env e, THR Term* o, u32 r0, u32 r1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, u32 r5) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term h4 = r4;
+@@ -5419,7 +5347,7 @@
+   Term _r_0 = r3;
+   Term _r_1 = r4;
+   u32 _r_2 = r5;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_cwr(e, _o_0, _ac_0, _idx_0, _r_2, _c_0, _c_0 == h2 ? q2 : blk_loc(e.mem, _c_0)) == 0) {
+       return 0;
+@@ -5433,7 +5361,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bu2(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, Term r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12, Term r13, u64 q13, Term r14, u64 q14) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -5456,7 +5383,7 @@
+   Term _q_0 = r12;
+   Term _r_0 = r13;
+   Term _r_1 = r14;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_block_out(e, _o_0, _t_0, _hd_0, _kvw_0, _r0_0, _kc_0, _vv_0, _vv_0 == h9 ? q9 : blk_loc(e.mem, _vv_0)) == 0) {
+       return 0;
+@@ -5476,7 +5403,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bgroup(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, u32 r5, Term r6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12, Term r13, u64 q13) {
+-  u32 wpoll = 0;
+   Term h7 = r7;
+   Term h8 = r8;
+   Term h9 = r9;
+@@ -5498,7 +5424,7 @@
+   Term _s_4 = r11;
+   Term _s_5 = r12;
+   Term _s_6 = r13;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_zeros_a(e, _o_0, nat_mul(e, _dm_0, _dm_2)) == 0) {
+       return 0;
+@@ -5528,7 +5454,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pick_copy(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, Term r5, u64 q5, Term r6, u64 q6, u32 r7) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h6 = r6;
+   Term _left_0 = r0;
+@@ -5586,7 +5511,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_fu2(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -5605,7 +5529,7 @@
+   Term _q_0 = r9;
+   Term _r_0 = r10;
+   Term _r_1 = r11;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_block_out(e, _o_0, _t_0, _hd_0, _kvw_0, _r0_0, _kc_0, _vv_0, _vv_0 == h7 ? q7 : blk_loc(e.mem, _vv_0)) == 0) {
+       return 0;
+@@ -5624,7 +5548,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_head_fwd(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, u32 r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -5641,7 +5564,7 @@
+   Term _s_1 = r9;
+   Term _s_2 = r10;
+   Term _s_3 = r11;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[3];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_probs(e, _o_0, _dm_0, _dm_2, _dm_5, ((u64)(u32)(_dm_3)), _cols_0, ((u64)(u32)(_dm_4)), _cols_1, _s_0, _s_0 == h8 ? q8 : blk_loc(e.mem, _s_0), _s_1, _s_1 == h9 ? q9 : blk_loc(e.mem, _s_1)) == 0) {
+       return 0;
+@@ -5660,7 +5583,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rope_p3(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, u32 r5, Term r6, u64 q6, u32 r7, Term r8, u64 q8, u32 r9) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h6 = r6;
+   Term h8 = r8;
+@@ -5674,7 +5596,7 @@
+   u32 _rc_1 = r7;
+   Term _rs_0 = r8;
+   u32 _rs_1 = r9;
+-  WL_SPIN
++  for (;;) {
+     if (_fwd_0 == 1) {
+       Term _a_1 = f32_rewrap(-f32_unbox(_r2_1));
+       Term _a_2 = f32_rewrap(f32_unbox(_a_0) * f32_unbox(_rc_1));
+@@ -5716,7 +5638,6 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_pk_leaf(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, Term r6, Term r7, u64 q7, Term r8, u64 q8) {
+-  u32 wpoll = 0;
+   Term h7 = r7;
+   Term h8 = r8;
+   Term _e_0 = r0;
+@@ -5728,7 +5649,7 @@
+   Term _cnt_0 = r6;
+   Term _r_0 = r7;
+   Term _r_1 = r8;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_lines(e, _o_0, _cnt_0, _e_0, _e_1, _e_2, _i0_0, _i0_0, _e_3, _e_4, _r_0, _r_0 == h7 ? q7 : blk_loc(e.mem, _r_0), _r_1, _r_1 == h8 ? q8 : blk_loc(e.mem, _r_1)) == 0) {
+       return 0;
+@@ -5745,10 +5666,9 @@
+ }
+ 
+ INLINE Term spin_Array_fork(Env e, THR Term* o, Term r0, u64 q0) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term _a_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     _a_0 = term_keep(e, _a_0, 1);
+     o[0] = _a_0;
+     o[1] = _a_0;
+@@ -5758,7 +5678,6 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_join2(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -5767,7 +5686,7 @@
+   Term _l_1 = r1;
+   Term _r_0 = r2;
+   Term _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_Array_join(e, _o_0, _l_0, _l_0 == h0 ? q0 : blk_loc(e.mem, _l_0), _r_0, _r_0 == h2 ? q2 : blk_loc(e.mem, _r_0)) == 0) {
+       return 0;
+@@ -5784,7 +5703,6 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_cbrows(Env e, THR Term* o, u32 r0, Term r1, Term r2, Term r3, u32 r4, Term r5, u32 r6, u32 r7, u32 r8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h9 = r9;
+   Term h10 = r10;
+   Term h11 = r11;
+@@ -5844,12 +5762,11 @@
+ }
+ 
+ INLINE Term spin_Array_join(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _a_0 = r0;
+   Term _b_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _b_0);
+     o[0] = _a_0;
+   break;
+@@ -5858,7 +5775,6 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_rblock(Env e, THR Term* o, u32 r0, Term r1, Term r2, Term r3, u32 r4, Term r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -5873,7 +5789,7 @@
+   Term _a_0 = r8;
+   Term _b_0 = r9;
+   Term _c_0 = r10;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[3];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_rows(e, _o_0, _ac_0, _cnt_0, _m_0, _tk_0, _tku_0, _rot_0, _i0_0, _mu_0, _a_0, _a_0 == h8 ? q8 : blk_loc(e.mem, _a_0), _b_0, _b_0 == h9 ? q9 : blk_loc(e.mem, _b_0), _c_0, _c_0 == h10 ? q10 : blk_loc(e.mem, _c_0)) == 0) {
+       return 0;
+@@ -5889,7 +5805,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_cb_write(Env e, THR Term* o, u32 r0, Term r1, u64 q1, Term r2, u32 r3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h4 = r4;
+   u32 _ac_0 = r0;
+@@ -5932,12 +5847,11 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pkt_leaf(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _r_0 = r0;
+   Term _r_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     u64 _nd_0 = heap_alloc(e, 0);
+     e.mem[_nd_0 + 0] = _r_1;
+     o[0] = _r_0;
+@@ -5948,7 +5862,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_write_la(Env e, THR Term* o, u32 r0, Term r1, u64 q1, u32 r2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h3 = r3;
+   u32 _ac_0 = r0;
+@@ -5983,7 +5896,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_pk_line(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term _tl_0 = r0;
+@@ -6032,7 +5944,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bu1(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, Term r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12, Term r13, u64 q13) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -6053,7 +5964,7 @@
+   Term _xs_0 = r11;
+   Term _r_0 = r12;
+   Term _r_1 = r13;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_block_out(e, _o_0, _t_0, _hd_0, _kvw_0, _r0_0, _kc_0, _kk_0, _kk_0 == h8 ? q8 : blk_loc(e.mem, _kk_0)) == 0) {
+       return 0;
+@@ -6073,7 +5984,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bgroups(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12, Term r13, u64 q13, Term r14, u64 q14) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -6149,7 +6059,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_db_of(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -6164,7 +6073,7 @@
+   Term _s_4 = r4;
+   Term _s_5 = r5;
+   Term _s_6 = r6;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _s_0);
+     term_sink(e, _s_1);
+     term_sink(e, _s_2);
+@@ -6178,9 +6087,8 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_half(Env e, THR Term* o, Term r0) {
+-  u32 wpoll = 0;
+   Term _n_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_half_go(e, _o_0, _n_0, 0ull) == 0) {
+       return 0;
+@@ -6192,7 +6100,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_cut(Env e, THR Term* o, Term r0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _n_0 = r0;
+@@ -6237,7 +6144,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_block_in(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, u64 q5, Term r6, u64 q6) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h6 = r6;
+   Term _t_0 = r0;
+@@ -6247,7 +6153,7 @@
+   Term _c0_0 = r4;
+   Term _blk_0 = r5;
+   Term _dst_0 = r6;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _r0_0, _ow_0);
+     Term _a_1 = nat_chk(e, _a_0 + _c0_0);
+     Term _o_0[1];
+@@ -6261,7 +6167,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_fu1(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -6278,7 +6183,7 @@
+   Term _xs_0 = r8;
+   Term _r_0 = r9;
+   Term _r_1 = r10;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_block_out(e, _o_0, _t_0, _hd_0, _kvw_0, _r0_0, _kc_0, _kk_0, _kk_0 == h6 ? q6 : blk_loc(e.mem, _kk_0)) == 0) {
+       return 0;
+@@ -6297,7 +6202,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_fheads(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -6362,7 +6266,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_fs_o(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -6371,7 +6274,7 @@
+   Term _s_1 = r1;
+   Term _s_2 = r2;
+   Term _s_3 = r3;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _s_0);
+     term_sink(e, _s_1);
+     term_sink(e, _s_2);
+@@ -6382,7 +6285,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_half_go(Env e, THR Term* o, Term r0, Term r1) {
+-  u32 wpoll = 0;
+   Term _n_0 = r0;
+   Term _acc_0 = r1;
+   WL_SPIN
+@@ -6404,7 +6306,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rope_p2(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, u32 r7) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term h6 = r6;
+@@ -6416,7 +6317,7 @@
+   Term _sn_0 = r5;
+   Term _r1_0 = r6;
+   u32 _r1_1 = r7;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r1_0 == h6 ? q6 : blk_loc(e.mem, _r1_0);
+     Term _at_1 = blk_at(_r1_0, _i2_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -6439,7 +6340,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_g(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -6450,7 +6350,7 @@
+   Term _g_0 = r2;
+   Term _g_1 = r3;
+   Term _g_2 = r4;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _g_0);
+     term_sink(e, _g_1);
+     o[0] = _a_0;
+@@ -6462,13 +6362,12 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_cwr_add(Env e, THR Term* o, u32 r0, u32 r1, Term r2, u64 q2, u32 r3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   u32 _idx_0 = r0;
+   u32 _x_0 = r1;
+   Term _r_0 = r2;
+   u32 _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r_0 == h2 ? q2 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, _idx_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -6480,7 +6379,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ew2_l_0(Env e, THR Term* o, Term r0, u32 r1, Term r2, u64 q2, u32 r3, Term r4, u64 q4, u32 r5) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h4 = r4;
+   Term _nleft_0 = r0;
+@@ -6529,12 +6427,11 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_p2_b2(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _q_0 = r0;
+   Term _q_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+   break;
+@@ -6543,7 +6440,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bunit(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h7 = r7;
+   Term h8 = r8;
+   Term h9 = r9;
+@@ -6561,7 +6457,7 @@
+   Term _s_2 = r9;
+   Term _s_3 = r10;
+   Term _s_4 = r11;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _j_0, _g_0);
+     Term _a_1 = nat_mul(e, _j_0, _g_0);
+     Term _o_0[2];
+@@ -6583,9 +6479,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_depth(Env e, THR Term* o, Term r0) {
+-  u32 wpoll = 0;
+   Term _n_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = ((u64)(u32)(_n_0));
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_depth_go(e, _o_0, 32ull, U32_BIN(_a_0, <=, 1ull), ((u64)(u32)(_n_0)), 1ull, 0ull) == 0) {
+@@ -6598,7 +6493,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bleaf(Env e, THR Term* o, Term r0, u64 q0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, u32 r7, Term r8, u64 q8) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h8 = r8;
+   Term _xs_0 = r0;
+@@ -6671,7 +6565,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ud_row(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, Term r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -6756,7 +6649,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_funit(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10) {
+-  u32 wpoll = 0;
+   Term h7 = r7;
+   Term h8 = r8;
+   Term h9 = r9;
+@@ -6772,7 +6664,7 @@
+   Term _s_1 = r8;
+   Term _s_2 = r9;
+   Term _s_3 = r10;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _j_0, _g_0);
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_block_out(e, _o_0, _t_0, nat_mul(e, _g_0, _hd_0), _w_0, nat_mul(e, _bi_0, _t_0), nat_mul(e, _a_0, _hd_0), _s_0, _s_0 == h7 ? q7 : blk_loc(e.mem, _s_0)) == 0) {
+@@ -6792,10 +6684,9 @@
+ }
+ 
+ INLINE Term spin_Nat_is_le(Env e, THR Term* o, Term r0, Term r1) {
+-  u32 wpoll = 0;
+   Term _a_0 = r0;
+   Term _b_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_Cmp_is_le(e, _o_0, ((_a_0 > _b_0) + (_a_0 >= _b_0))) == 0) {
+       return 0;
+@@ -6807,10 +6698,9 @@
+ }
+ 
+ INLINE Term spin_Bool_and(Env e, THR Term* o, u32 r0, u32 r1) {
+-  u32 wpoll = 0;
+   u32 _a_0 = r0;
+   u32 _b_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     if (_a_0 == 0) {
+       o[0] = 0;
+     } else {
+@@ -6822,7 +6712,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_fleaf(Env e, THR Term* o, Term r0, u64 q0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, u32 r7, Term r8, u64 q8) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h8 = r8;
+   Term _xs_0 = r0;
+@@ -6888,7 +6777,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ub_row(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, u64 q6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term _left_0 = r0;
+@@ -6942,7 +6830,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rope_one(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -6955,7 +6842,7 @@
+   Term _st_0 = r6;
+   Term _st_1 = r7;
+   Term _st_2 = r8;
+-  WL_SPIN
++  for (;;) {
+     u32 _r_0 = ((u32)(_hh_0) == 0 ? 0 : (u64)U32_QUO((u32)(_e_0), (u32)(_hh_0)));
+     Term _a_0 = ((u32)(_hh_0) == 0 ? _e_0 : U32_BIN(_e_0, -, U32_QUO((u32)(_e_0), (u32)(_hh_0)) * _hh_0));
+     u32 _c_0 = ((u32)(_half_0) == 0 ? _a_0 : U32_BIN(_a_0, -, U32_QUO((u32)(_a_0), (u32)(_half_0)) * _half_0));
+@@ -6984,12 +6871,11 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_split_depth(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3) {
+-  u32 wpoll = 0;
+   Term _d_0 = r0;
+   Term _n_0 = r1;
+   Term _m_0 = r2;
+   Term _k_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_Nat_is_le(e, _o_0, 64ull, _k_0) == 0) {
+       return 0;
+@@ -7014,7 +6900,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_mp_s4(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -7025,7 +6910,7 @@
+   Term _g_0 = r2;
+   Term _g_1 = r3;
+   Term _g_2 = r4;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _g_0);
+     term_sink(e, _g_1);
+     o[0] = _a_0;
+@@ -7037,10 +6922,9 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_pk_d(Env e, THR Term* o, u32 r0, Term r1) {
+-  u32 wpoll = 0;
+   u32 _big_0 = r0;
+   Term _d_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     if (_big_0 == 1) {
+       o[0] = _d_0;
+     } else {
+@@ -7052,9 +6936,8 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_depth(Env e, THR Term* o, Term r0) {
+-  u32 wpoll = 0;
+   Term _n_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = ((u64)(u32)(_n_0));
+     Term _o_0[1];
+     if (spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_depth_go(e, _o_0, 32ull, U32_BIN(_a_0, <=, 1ull), ((u64)(u32)(_n_0)), 1ull, 0ull) == 0) {
+@@ -7067,12 +6950,11 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_pk_of(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _r_0 = r0;
+   Term _r_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _r_0;
+     o[1] = _r_1;
+   break;
+@@ -7081,12 +6963,11 @@
+ }
+ 
+ INLINE Term spin_Pair_snd(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _p_0 = r0;
+   Term _p_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _p_0);
+     o[0] = _p_1;
+   break;
+@@ -7095,7 +6976,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_pk2(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -7104,7 +6984,7 @@
+   Term _pa_1 = r1;
+   Term _pb_0 = r2;
+   Term _pb_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _pa_0;
+     o[1] = _pb_0;
+     o[2] = _pa_1;
+@@ -7115,7 +6995,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_out_seq(Env e, THR Term* o, u32 r0, Term r1, Term r2, Term r3, u32 r4, Term r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -7132,7 +7011,7 @@
+   Term _p_1 = r8;
+   Term _p_2 = r9;
+   Term _p_3 = r10;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[3];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_t8_rows(e, _o_0, _ac_0, _n_0, _m_0, _tk_0, _tku_0, _rot_0, 0ull, ((u64)(u32)(_m_0)), _p_2, _p_2 == h9 ? q9 : blk_loc(e.mem, _p_2), _p_3, _p_3 == h10 ? q10 : blk_loc(e.mem, _p_3), _c_0, _c_0 == h6 ? q6 : blk_loc(e.mem, _c_0)) == 0) {
+       return 0;
+@@ -7150,7 +7029,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_dotr(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, Term r9, u64 q9, u32 r10, Term r11, u64 q11, u32 r12) {
+-  u32 wpoll = 0;
+   Term h9 = r9;
+   Term h11 = r11;
+   Term _k_0 = r0;
+@@ -7216,7 +7094,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_dotg(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, Term r6, u64 q6, u32 r7, Term r8, u64 q8, u32 r9) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h8 = r8;
+   Term _k_0 = r0;
+@@ -7229,7 +7106,7 @@
+   u32 _ra_1 = r7;
+   Term _rb_0 = r8;
+   u32 _rb_1 = r9;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[3];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_dotr(e, _o_0, _k_0, _ia_0, _ib_0, _sa_0, _sb_0, _acc_0, 0ull, 0ull, 0ull, _ra_0, _ra_0 == h6 ? q6 : blk_loc(e.mem, _ra_0), _ra_1, _rb_0, _rb_0 == h8 ? q8 : blk_loc(e.mem, _rb_0), _rb_1) == 0) {
+       return 0;
+@@ -7243,14 +7120,13 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_ew2_leaf_0(Env e, THR Term* o, u32 r0, Term r1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   u32 _i0_0 = r0;
+   Term _cnt_0 = r1;
+   Term _r_0 = r2;
+   Term _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r_0 == h2 ? q2 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, _i0_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -7273,7 +7149,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bgroups_u(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, Term r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -7339,11 +7214,10 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_attn_tree(Env e, THR Term* o, Term r0, Term r1, Term r2) {
+-  u32 wpoll = 0;
+   Term _b_0 = r0;
+   Term _t_0 = r1;
+   Term _w_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_Nat_is_le(e, _o_0, 8ull, _b_0) == 0) {
+       return 0;
+@@ -7366,7 +7240,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_dblocks_in(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, Term r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -7427,14 +7300,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ab3(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _o_0 = r0;
+   Term _o_1 = r1;
+   Term _o_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _o_0;
+     o[1] = _o_1;
+     o[2] = _o_2;
+@@ -7444,7 +7316,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_fgroups(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, Term r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -7505,7 +7376,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_blocks_in(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, u64 q6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term _left_0 = r0;
+@@ -7550,8 +7420,7 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Id_0(Env e, THR Term* o) {
+-  u32 wpoll = 0;
+-  WL_SPIN
++  for (;;) {
+     o[0] = term_clo(FID_spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Id_0_c0, 0);
+     o[1] = term_clo(FID_spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Id_0_c2, 0);
+     o[2] = term_clo(FID_spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Id_0_c6, 0);
+@@ -7566,7 +7435,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pa_second(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, u32 r3) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -7574,7 +7442,7 @@
+   Term _rb_0 = r1;
+   Term _rb_1 = r2;
+   u32 _rb_2 = r3;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _a_0;
+     o[1] = _rb_0;
+     o[2] = _rb_1;
+@@ -7585,14 +7453,13 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_RoPE(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, u32 r5) {
+-  u32 wpoll = 0;
+   Term _n_0 = r0;
+   Term _w_0 = r1;
+   Term _t_0 = r2;
+   Term _h_0 = r3;
+   Term _half_0 = r4;
+   u32 _base_0 = r5;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[8];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_RoPE(e, _o_0, _n_0, _w_0, _t_0, _h_0, _half_0, _base_0) == 0) {
+       return 0;
+@@ -7611,7 +7478,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pair_s3(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, u32 r2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, u32 r7, Term r8, u64 q8, Term r9, u64 q9) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h3 = r3;
+@@ -7630,7 +7496,7 @@
+   u32 _r2_2 = r7;
+   Term _r2_3 = r8;
+   Term _r2_4 = r9;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[5];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_OptState_join(e, _o_0, _r1_2, _r1_3, _r1_3 == h3 ? q3 : blk_loc(e.mem, _r1_3), _r1_4, _r1_4 == h4 ? q4 : blk_loc(e.mem, _r1_4), _r2_2, _r2_3, _r2_3 == h8 ? q8 : blk_loc(e.mem, _r2_3), _r2_4, _r2_4 == h9 ? q9 : blk_loc(e.mem, _r2_4)) == 0) {
+       return 0;
+@@ -7650,7 +7516,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_both_b3(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -7663,7 +7528,7 @@
+   Term _r_0 = r3;
+   Term _r_1 = r4;
+   Term _r_2 = r5;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _r_0;
+     o[1] = _p2_0;
+     o[2] = _r_1;
+@@ -7676,7 +7541,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pair_f4(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -7689,7 +7553,7 @@
+   Term _r_0 = r3;
+   Term _r_1 = r4;
+   Term _r_2 = r5;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _p1_0;
+     o[1] = _r_0;
+     o[2] = _y1_0;
+@@ -7702,11 +7566,10 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rope_ang(Env e, THR Term* o, u32 r0, u32 r1, u32 r2) {
+-  u32 wpoll = 0;
+   u32 _e_0 = r0;
+   u32 _half_0 = r1;
+   u32 _base_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = ((u32)(_half_0) == 0 ? _e_0 : U32_BIN(_e_0, -, U32_QUO((u32)(_e_0), (u32)(_half_0)) * _half_0));
+     Term _a_1 = ((u32)(_half_0) == 0 ? _e_0 : U32_BIN(_e_0, -, U32_QUO((u32)(_e_0), (u32)(_half_0)) * _half_0));
+     Term _a_2 = U32_BIN(_a_0, +, _a_1);
+@@ -7725,7 +7588,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rope_e(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9) {
+-  u32 wpoll = 0;
+   Term h7 = r7;
+   Term h8 = r8;
+   Term h9 = r9;
+@@ -7782,14 +7644,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rope_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _st_0 = r0;
+   Term _st_1 = r1;
+   Term _st_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _st_1);
+     term_sink(e, _st_2);
+     o[0] = _st_0;
+@@ -7799,7 +7660,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_adam_l(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, Term r11, u64 q11, u32 r12, Term r13, u64 q13, u32 r14, Term r15, u64 q15, u32 r16, Term r17, u64 q17, u32 r18) {
+-  u32 wpoll = 0;
+   Term h11 = r11;
+   Term h13 = r13;
+   Term h15 = r15;
+@@ -7926,7 +7786,6 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_q4_b(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -7935,7 +7794,7 @@
+   Term _q_1 = r1;
+   Term _q_2 = r2;
+   Term _q_3 = r3;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+     o[2] = _q_2;
+@@ -7946,7 +7805,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_mom_l(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, u32 r5, Term r6, u64 q6, u32 r7, Term r8, u64 q8, u32 r9) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h6 = r6;
+   Term h8 = r8;
+@@ -8021,14 +7879,13 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_mom_b(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _q_0 = r0;
+   Term _q_1 = r1;
+   Term _q_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+     o[2] = _q_2;
+@@ -8038,7 +7895,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_sgd_l(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3, u32 r4, Term r5, u64 q5, u32 r6) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h5 = r5;
+   Term _nleft_0 = r0;
+@@ -8092,7 +7948,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_sl_row(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3, Term r4, u64 q4, u32 r5) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h4 = r4;
+   Term _k_0 = r0;
+@@ -8134,10 +7989,9 @@
+ }
+ 
+ INLINE Term spin_Nat_mod(Env e, THR Term* o, Term r0, Term r1) {
+-  u32 wpoll = 0;
+   Term _a_0 = r0;
+   Term _b_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _a_1 = (_b_0 == 0 ? 0 : _a_0 / _b_0);
+     Term _a_2 = (_b_0 == 0 ? _a_0 : _a_0 % _b_0);
+     Term _o_0[1];
+@@ -8151,7 +8005,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_gcols(Env e, THR Term* o, u32 r0, Term r1, Term r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, u32 r12) {
+-  u32 wpoll = 0;
+   Term h9 = r9;
+   Term h10 = r10;
+   Term h11 = r11;
+@@ -8227,14 +8080,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_dm_of(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, u32 r5) {
+-  u32 wpoll = 0;
+   Term _dm_0 = r0;
+   Term _dm_1 = r1;
+   Term _dm_2 = r2;
+   Term _dm_3 = r3;
+   Term _dm_4 = r4;
+   u32 _dm_5 = r5;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _dm_1;
+     o[1] = _dm_3;
+     o[2] = _dm_4;
+@@ -8247,7 +8099,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bslices(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, Term r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -8313,7 +8164,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_fslices(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, Term r5, Term r6, Term r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10, Term r11, u64 q11) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -8374,7 +8224,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_seq_s3(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, u32 r2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, u32 r7, Term r8, u64 q8, Term r9, u64 q9) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h3 = r3;
+@@ -8393,7 +8242,7 @@
+   u32 _r2_2 = r7;
+   Term _r2_3 = r8;
+   Term _r2_4 = r9;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[9];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_pair_s3(e, _o_0, _r1_0, _r1_0 == h0 ? q0 : blk_loc(e.mem, _r1_0), _r1_1, _r1_1 == h1 ? q1 : blk_loc(e.mem, _r1_1), _r1_2, _r1_3, _r1_3 == h3 ? q3 : blk_loc(e.mem, _r1_3), _r1_4, _r1_4 == h4 ? q4 : blk_loc(e.mem, _r1_4), _r2_0, _r2_0 == h5 ? q5 : blk_loc(e.mem, _r2_0), _r2_1, _r2_1 == h6 ? q6 : blk_loc(e.mem, _r2_1), _r2_2, _r2_3, _r2_3 == h8 ? q8 : blk_loc(e.mem, _r2_3), _r2_4, _r2_4 == h9 ? q9 : blk_loc(e.mem, _r2_4)) == 0) {
+       return 0;
+@@ -8413,7 +8262,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_no_step(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, Term r11, u64 q11, Term r12, u64 q12, u32 r13, Term r14, u64 q14, Term r15, u64 q15) {
+-  u32 wpoll = 0;
+   Term h11 = r11;
+   Term h12 = r12;
+   Term h14 = r14;
+@@ -8434,7 +8282,7 @@
+   u32 _st_0 = r13;
+   Term _st_1 = r14;
+   Term _st_2 = r15;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _p_0;
+     o[1] = _g_0;
+     o[2] = _st_0;
+@@ -8446,7 +8294,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_OptState_split(Env e, THR Term* o, u32 r0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term h3 = r3;
+@@ -8456,7 +8303,7 @@
+   Term _st_2 = r2;
+   Term _st_3 = r3;
+   Term _st_4 = r4;
+-  WL_SPIN
++  for (;;) {
+     if (_st_0 == 0) {
+       o[0] = 0;
+       o[1] = 0;
+@@ -8513,7 +8360,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rope_tab(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term _left_0 = r0;
+@@ -8572,7 +8418,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rope_go2(Env e, THR Term* o, Term r0, Term r1, u32 r2, Term r3, Term r4, Term r5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term h8 = r8;
+@@ -8585,7 +8430,7 @@
+   Term _x_0 = r6;
+   Term _tb_0 = r7;
+   Term _tb_1 = r8;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _h_0, _half_0);
+     Term _a_1 = nat_mul(e, _n_0, _a_0);
+     Term _a_2 = nat_mul(e, _h_0, _half_0);
+@@ -8604,7 +8449,6 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_opt_leaf(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, Term r12, Term r13, u64 q13, Term r14, u64 q14, Term r15, u64 q15, Term r16, u64 q16) {
+-  u32 wpoll = 0;
+   Term h13 = r13;
+   Term h14 = r14;
+   Term h15 = r15;
+@@ -8626,7 +8470,7 @@
+   Term _r_1 = r14;
+   Term _r_2 = r15;
+   Term _r_3 = r16;
+-  WL_SPIN
++  for (;;) {
+     if (_o_0 == 2) {
+       Term _at_0 = _r_0 == h13 ? q13 : blk_loc(e.mem, _r_0);
+       Term _at_1 = blk_at(_r_0, _i0_0, 0);
+@@ -8664,7 +8508,6 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_join4(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -8681,7 +8524,7 @@
+   Term _r_1 = r5;
+   Term _r_2 = r6;
+   Term _r_3 = r7;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_Array_join(e, _o_0, _l_0, _l_0 == h0 ? q0 : blk_loc(e.mem, _l_0), _r_0, _r_0 == h4 ? q4 : blk_loc(e.mem, _r_0)) == 0) {
+       return 0;
+@@ -8708,7 +8551,6 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_mom_leaf(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, Term r12, Term r13, u64 q13, Term r14, u64 q14, Term r15, u64 q15) {
+-  u32 wpoll = 0;
+   Term h13 = r13;
+   Term h14 = r14;
+   Term h15 = r15;
+@@ -8728,7 +8570,7 @@
+   Term _r_0 = r13;
+   Term _r_1 = r14;
+   Term _r_2 = r15;
+-  WL_SPIN
++  for (;;) {
+     if (_op_0 == 1) {
+       Term _at_0 = _r_0 == h13 ? q13 : blk_loc(e.mem, _r_0);
+       Term _at_1 = blk_at(_r_0, _i0_0, 0);
+@@ -8761,7 +8603,6 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_join3(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -8774,7 +8615,7 @@
+   Term _r_0 = r3;
+   Term _r_1 = r4;
+   Term _r_2 = r5;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_Array_join(e, _o_0, _l_0, _l_0 == h0 ? q0 : blk_loc(e.mem, _l_0), _r_0, _r_0 == h3 ? q3 : blk_loc(e.mem, _r_0)) == 0) {
+       return 0;
+@@ -8796,7 +8637,6 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_sgd_leaf(Env e, THR Term* o, u32 r0, u32 r1, Term r2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h4 = r4;
+   u32 _lr_0 = r0;
+@@ -8804,7 +8644,7 @@
+   Term _cnt_0 = r2;
+   Term _r_0 = r3;
+   Term _r_1 = r4;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r_0 == h3 ? q3 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, _i0_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -8827,10 +8667,9 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_blk_len(Env e, THR Term* o, u32 r0, u32 r1) {
+-  u32 wpoll = 0;
+   u32 _bi_0 = r0;
+   u32 _k_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_bi_0, *, 1024ull);
+     Term _a_1 = U32_BIN(_k_0, -, _a_0);
+     Term _a_2 = U32_BIN(_bi_0, *, 1024ull);
+@@ -8847,7 +8686,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_sl_rows(Env e, THR Term* o, Term r0, u32 r1, Term r2, u32 r3, u32 r4, u32 r5, Term r6, u64 q6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h6 = r6;
+   Term h7 = r7;
+   Term _r_0 = r0;
+@@ -8897,7 +8735,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_grows(Env e, THR Term* o, u32 r0, Term r1, Term r2, Term r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, Term r10, u64 q10, Term r11, u64 q11, Term r12, u64 q12) {
+-  u32 wpoll = 0;
+   Term h10 = r10;
+   Term h11 = r11;
+   Term h12 = r12;
+@@ -8969,9 +8806,8 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_ew_depth(Env e, THR Term* o, Term r0) {
+-  u32 wpoll = 0;
+   Term _cnt_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = ((u64)(131072ull));
+     Term _o_0[1];
+     if (spin_Nat_is_le(e, _o_0, ((u64)(1048576ull)), _cnt_0) == 0) {
+@@ -8988,12 +8824,11 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_zip_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _q_0 = r0;
+   Term _q_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+   break;
+@@ -9002,7 +8837,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_copy_n(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3, Term r4, u64 q4, u32 r5) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h4 = r4;
+   Term _cnt_0 = r0;
+@@ -9048,12 +8882,11 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_a2_b2(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _q_0 = r0;
+   Term _q_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+   break;
+@@ -9062,11 +8895,10 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_pick(Env e, THR Term* o, u32 r0, u32 r1, u32 r2) {
+-  u32 wpoll = 0;
+   u32 _b_0 = r0;
+   u32 _x_0 = r1;
+   u32 _y_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     if (_b_0 == 1) {
+       o[0] = _x_0;
+     } else {
+@@ -9078,7 +8910,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_seq_b3(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -9089,7 +8920,7 @@
+   Term _r_0 = r2;
+   Term _r_1 = r3;
+   Term _r_2 = r4;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _r_0;
+     o[1] = _p2_0;
+     o[2] = _r_1;
+@@ -9101,7 +8932,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_seq_f3(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -9112,7 +8942,7 @@
+   Term _r_0 = r2;
+   Term _r_1 = r3;
+   Term _r_2 = r4;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _p1_0;
+     o[1] = _r_0;
+     o[2] = _r_1;
+@@ -9124,7 +8954,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rope_go(Env e, THR Term* o, Term r0, Term r1, u32 r2, Term r3, Term r4, Term r5, u32 r6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h7 = r7;
+   Term _n_0 = r0;
+   Term _w_0 = r1;
+@@ -9134,7 +8963,7 @@
+   Term _half_0 = r5;
+   u32 _base_0 = r6;
+   Term _m_0 = r7;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _t_0, _half_0);
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_zeros_a(e, _o_0, nat_mul(e, _t_0, _half_0)) == 0) {
+@@ -9159,14 +8988,13 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_mmul_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _g_0 = r0;
+   Term _g_1 = r1;
+   Term _g_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _g_0;
+     o[1] = _g_1;
+     o[2] = _g_2;
+@@ -9176,7 +9004,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_gemm_ac(Env e, THR Term* o, u32 r0, Term r1, Term r2, Term r3, u32 r4, u32 r5, u32 r6, u32 r7, Term r8, u64 q8, Term r9, u64 q9, Term r10, u64 q10) {
+-  u32 wpoll = 0;
+   Term h8 = r8;
+   Term h9 = r9;
+   Term h10 = r10;
+@@ -9191,7 +9018,7 @@
+   Term _a_0 = r8;
+   Term _b_0 = r9;
+   Term _c_0 = r10;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[3];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_grows(e, _o_0, _ac_0, _n_0, (_m_0 < 1ull ? 0 : _m_0 - 1ull), _k_0, 0ull, _arow_0, _sa_0, _sb_0, _bcol_0, ((u64)(u32)(_m_0)), _a_0, _a_0 == h8 ? q8 : blk_loc(e.mem, _a_0), _b_0, _b_0 == h9 ? q9 : blk_loc(e.mem, _b_0), _c_0, _c_0 == h10 ? q10 : blk_loc(e.mem, _c_0)) == 0) {
+       return 0;
+@@ -9205,12 +9032,11 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_mpair_a(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _q_0 = r0;
+   Term _q_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _q_1);
+     o[0] = _q_0;
+   break;
+@@ -9219,14 +9045,13 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_copy_leaf(Env e, THR Term* o, u32 r0, Term r1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   u32 _i0_0 = r0;
+   Term _cnt_0 = r1;
+   Term _r_0 = r2;
+   Term _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     if (_cnt_0 == 0) {
+       o[0] = _r_0;
+       o[1] = _r_1;
+@@ -9252,12 +9077,11 @@
+ }
+ 
+ INLINE Term spin_Pair_fst(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _p_0 = r0;
+   Term _p_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _p_1);
+     o[0] = _p_0;
+   break;
+@@ -9266,9 +9090,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_u2f(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _u_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     u32 _w_0 = ((_u_0 >> 0) & 1);
+     u32 _w_1 = ((_u_0 >> 1) & 1);
+     u32 _w_2 = ((_u_0 >> 2) & 1);
+@@ -9308,9 +9131,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_f2u(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _x_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     u32 _w_0 = ((_x_0 >> 0) & 1);
+     u32 _w_1 = ((_x_0 >> 1) & 1);
+     u32 _w_2 = ((_x_0 >> 2) & 1);
+@@ -9350,9 +9172,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_of_bits(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _u_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_u_0, &, 2147483647ull);
+     Term _a_1 = (16ull >= 32 ? 0 : U32_BIN(_u_0, >>, 16ull));
+     Term _a_2 = U32_BIN(_u_0, +, 32767ull);
+@@ -9369,13 +9190,12 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_dg_add(Env e, THR Term* o, u32 r0, u32 r1, Term r2, u64 q2, u32 r3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   u32 _j_0 = r0;
+   u32 _v_0 = r1;
+   Term _r_0 = r2;
+   u32 _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r_0 == h2 ? q2 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, _j_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -9387,10 +9207,9 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_f32_add(Env e, THR Term* o, u32 r0, u32 r1) {
+-  u32 wpoll = 0;
+   u32 _a_0 = r0;
+   u32 _b_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = f32_rewrap(f32_unbox(_a_0) + f32_unbox(_b_0));
+   break;
+   }
+@@ -9398,13 +9217,12 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ts_add(Env e, THR Term* o, u32 r0, u32 r1, Term r2, u64 q2, u32 r3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   u32 _i_0 = r0;
+   u32 _x_0 = r1;
+   Term _r_0 = r2;
+   u32 _r_1 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r_0 == h2 ? q2 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, _i_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -9416,14 +9234,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_RoPE(Env e, THR Term* o, Term r0, Term r1, Term r2, Term r3, Term r4, u32 r5) {
+-  u32 wpoll = 0;
+   Term _n_0 = r0;
+   Term _w_0 = r1;
+   Term _t_0 = r2;
+   Term _h_0 = r3;
+   Term _half_0 = r4;
+   u32 _base_0 = r5;
+-  WL_SPIN
++  for (;;) {
+     u64 _nd_0 = heap_alloc(e, 3);
+     e.mem[_nd_0 + 0] = _n_0;
+     e.mem[_nd_0 + 1] = _w_0;
+@@ -9452,12 +9269,11 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_sgd_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _q_0 = r0;
+   Term _q_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+     o[2] = 0;
+@@ -9469,14 +9285,13 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_mom_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _q_0 = r0;
+   Term _q_1 = r1;
+   Term _q_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+     o[2] = 1;
+@@ -9488,7 +9303,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Opt_mat(Env e, THR Term* o, Term r0, Term r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, Term r13, u64 q13, Term r14, u64 q14, u32 r15, Term r16, u64 q16, Term r17, u64 q17) {
+-  u32 wpoll = 0;
+   Term h13 = r13;
+   Term h14 = r14;
+   Term h16 = r16;
+@@ -9511,7 +9325,7 @@
+   u32 _st_0 = r15;
+   Term _st_1 = r16;
+   Term _st_2 = r17;
+-  WL_SPIN
++  for (;;) {
+     if (_o_0 == 0) {
+       term_sink(e, _st_1);
+       term_sink(e, _st_2);
+@@ -9616,7 +9430,6 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_opt_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -9625,7 +9438,7 @@
+   Term _q_1 = r1;
+   Term _q_2 = r2;
+   Term _q_3 = r3;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+     o[2] = 2;
+@@ -9637,14 +9450,13 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_mmul_tn_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _g_0 = r0;
+   Term _g_1 = r1;
+   Term _g_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _g_0;
+     o[1] = _g_1;
+     o[2] = _g_2;
+@@ -9654,7 +9466,6 @@
+ }
+ 
+ INLINE Term spin_0x5734508f2a6198d9a87a28d4c58bfbae_main_depth_go(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4) {
+-  u32 wpoll = 0;
+   Term _f_0 = r0;
+   u32 _ok_0 = r1;
+   u32 _n_0 = r2;
+@@ -9692,10 +9503,9 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_split_pick(Env e, THR Term* o, u32 r0, Term r1) {
+-  u32 wpoll = 0;
+   u32 _big_0 = r0;
+   Term _d_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     if (_big_0 == 1) {
+       o[0] = _d_0;
+     } else {
+@@ -9707,11 +9517,10 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_ew_d2(Env e, THR Term* o, u32 r0, u32 r1, Term r2) {
+-  u32 wpoll = 0;
+   u32 _small_0 = r0;
+   u32 _big_0 = r1;
+   Term _cnt_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     if (_small_0 == 1) {
+       o[0] = 0ull;
+     } else {
+@@ -9735,7 +9544,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_leb(Env e, THR Term* o, Term r0, Term r1) {
+-  u32 wpoll = 0;
+   Term _a_0 = r0;
+   Term _b_0 = r1;
+   WL_SPIN
+@@ -9760,11 +9568,10 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_cap_pick(Env e, THR Term* o, u32 r0, Term r1, Term r2) {
+-  u32 wpoll = 0;
+   u32 _ok_0 = r0;
+   Term _d_0 = r1;
+   Term _p_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     if (_ok_0 == 1) {
+       o[0] = _d_0;
+       o[1] = _p_0;
+@@ -9778,12 +9585,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_adam_grad(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3) {
+-  u32 wpoll = 0;
+   u32 _dec_0 = r0;
+   u32 _wd_0 = r1;
+   u32 _w_0 = r2;
+   u32 _g_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     if (_dec_0 == 1) {
+       o[0] = _g_0;
+     } else {
+@@ -9796,10 +9602,9 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_half(Env e, THR Term* o, u32 r0, u32 r1) {
+-  u32 wpoll = 0;
+   u32 _odd_0 = r0;
+   u32 _w_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     if (_odd_0 == 1) {
+       o[0] = (16ull >= 32 ? 0 : U32_BIN(_w_0, >>, 16ull));
+     } else {
+@@ -9811,9 +9616,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_to(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _h_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_u2f(e, _o_0, (16ull >= 32 ? 0 : U32_BIN(_h_0, <<, 16ull))) == 0) {
+       return 0;
+@@ -9825,11 +9629,10 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_adam_m(Env e, THR Term* o, u32 r0, u32 r1, u32 r2) {
+-  u32 wpoll = 0;
+   u32 _c1_0 = r0;
+   u32 _m_0 = r1;
+   u32 _g_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = f32_rewrap(f32_unbox(_g_0) - f32_unbox(_m_0));
+     Term _a_1 = f32_rewrap(f32_unbox(_c1_0) * f32_unbox(_a_0));
+     o[0] = f32_rewrap(f32_unbox(_m_0) + f32_unbox(_a_1));
+@@ -9839,9 +9642,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_of(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _x_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_f2u(e, _o_0, _x_0) == 0) {
+       return 0;
+@@ -9857,12 +9659,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_adam_v(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3) {
+-  u32 wpoll = 0;
+   u32 _b2_0 = r0;
+   u32 _c2_0 = r1;
+   u32 _v_0 = r2;
+   u32 _g_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = f32_rewrap(f32_unbox(_c2_0) * f32_unbox(_g_0));
+     Term _a_1 = f32_rewrap(f32_unbox(_v_0) * f32_unbox(_b2_0));
+     Term _a_2 = f32_rewrap(f32_unbox(_a_0) * f32_unbox(_g_0));
+@@ -9873,12 +9674,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_adam_decay(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3) {
+-  u32 wpoll = 0;
+   u32 _dec_0 = r0;
+   u32 _lr_0 = r1;
+   u32 _wd_0 = r2;
+   u32 _w_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     if (_dec_0 == 1) {
+       Term _a_0 = f32_rewrap(f32_unbox(_lr_0) * f32_unbox(_wd_0));
+       Term _a_1 = f32_rewrap(f32_unbox(1065353216ull) - f32_unbox(_a_0));
+@@ -9892,14 +9692,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_adam_w(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+-  u32 wpoll = 0;
+   u32 _step_0 = r0;
+   u32 _bc2_0 = r1;
+   u32 _eps_0 = r2;
+   u32 _w_0 = r3;
+   u32 _m_0 = r4;
+   u32 _v_0 = r5;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = f32_rewrap(-f32_unbox(_step_0));
+     Term _a_1 = f32_rewrap((f32)sqrt(f32_unbox(_v_0)));
+     Term _a_2 = f32_rewrap(f32_unbox(_a_1) / f32_unbox(_bc2_0));
+@@ -9913,11 +9712,10 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_put(Env e, THR Term* o, u32 r0, u32 r1, u32 r2) {
+-  u32 wpoll = 0;
+   u32 _odd_0 = r0;
+   u32 _w_0 = r1;
+   u32 _h_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     if (_odd_0 == 1) {
+       Term _a_0 = U32_BIN(_w_0, &, 65535ull);
+       Term _a_1 = (16ull >= 32 ? 0 : U32_BIN(_h_0, <<, 16ull));
+@@ -9932,7 +9730,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rmsb_w(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, u32 r8, Term r9, u64 q9, u32 r10, Term r11, u64 q11, u32 r12) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h6 = r6;
+   Term h7 = r7;
+@@ -10035,12 +9832,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ew2_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _p_0 = r0;
+   Term _p_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _p_0;
+     o[1] = _p_1;
+   break;
+@@ -10049,12 +9845,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ts_pair(Env e, THR Term* o, u32 r0, Term r1, u64 q1, u32 r2) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   u32 _i_0 = r0;
+   Term _r_0 = r1;
+   u32 _r_1 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_i_0, +, _i_0);
+     Term _at_0 = _r_0 == h1 ? q1 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, U32_BIN(_a_0, +, 1ull), 0);
+@@ -10070,12 +9865,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ts_put(Env e, THR Term* o, u32 r0, Term r1, u64 q1, u32 r2) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   u32 _i_0 = r0;
+   Term _r_0 = r1;
+   u32 _r_1 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _r_0 == h1 ? q1 : blk_loc(e.mem, _r_0);
+     Term _at_1 = blk_at(_r_0, _i_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -10087,7 +9881,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_mat_step_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, u32 r2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h3 = r3;
+@@ -10097,7 +9890,7 @@
+   u32 _q_2 = r2;
+   Term _q_3 = r3;
+   Term _q_4 = r4;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+     o[2] = _q_2;
+@@ -10109,7 +9902,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_lnb_b3(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -10120,7 +9912,7 @@
+   Term _r_0 = r2;
+   Term _r_1 = r3;
+   Term _r_2 = r4;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _r_0);
+     term_sink(e, _r_1);
+     o[0] = _w_0;
+@@ -10132,14 +9924,13 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_mmul_nt_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _g_0 = r0;
+   Term _g_1 = r1;
+   Term _g_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _g_0;
+     o[1] = _g_1;
+     o[2] = _g_2;
+@@ -10149,12 +9940,11 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_dup_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _q_0 = r0;
+   Term _q_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+   break;
+@@ -10163,7 +9953,6 @@
+ }
+ 
+ INLINE Term spin_List_reverse_go(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _xs_0 = r0;
+@@ -10190,11 +9979,10 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_cap_step(Env e, THR Term* o, Term r0, Term r1, Term r2) {
+-  u32 wpoll = 0;
+   Term _r_0 = r0;
+   Term _r_1 = r1;
+   Term _n_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_leb(e, _o_0, _n_0, _r_1) == 0) {
+       return 0;
+@@ -10211,9 +9999,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_words(Env e, THR Term* o, Term r0) {
+-  u32 wpoll = 0;
+   Term _n_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_Nat_div(e, _o_0, nat_chk(e, _n_0 + 1ull), 2ull) == 0) {
+       return 0;
+@@ -10231,7 +10018,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_adamh_l(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, Term r11, u64 q11, u32 r12, Term r13, u64 q13, u32 r14, Term r15, u64 q15, u32 r16, Term r17, u64 q17, u32 r18) {
+-  u32 wpoll = 0;
+   Term h11 = r11;
+   Term h13 = r13;
+   Term h15 = r15;
+@@ -10402,7 +10188,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_fin(Env e, THR Term* o, u32 r0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term h3 = r3;
+@@ -10412,7 +10197,7 @@
+   Term _q_1 = r2;
+   Term _q_2 = r3;
+   Term _q_3 = r4;
+-  WL_SPIN
++  for (;;) {
+     u64 _nd_0 = heap_alloc(e, 2);
+     e.mem[_nd_0 + 0] = _n_0;
+     e.mem[_nd_0 + 1] = _q_2;
+@@ -10428,7 +10213,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_adamhv_l(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, Term r11, u64 q11, u32 r12, Term r13, u64 q13, u32 r14, Term r15, u64 q15, u32 r16, Term r17, u64 q17, u32 r18) {
+-  u32 wpoll = 0;
+   Term h11 = r11;
+   Term h13 = r13;
+   Term h15 = r15;
+@@ -10577,7 +10361,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_phv_fin(Env e, THR Term* o, u32 r0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term h3 = r3;
+@@ -10587,7 +10370,7 @@
+   Term _q_1 = r2;
+   Term _q_2 = r3;
+   Term _q_3 = r4;
+-  WL_SPIN
++  for (;;) {
+     u64 _nd_0 = heap_alloc(e, 2);
+     e.mem[_nd_0 + 0] = _n_0;
+     e.mem[_nd_0 + 1] = _q_2;
+@@ -10603,11 +10386,10 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rms_inv(Env e, THR Term* o, u32 r0, u32 r1, u32 r2) {
+-  u32 wpoll = 0;
+   u32 _s_0 = r0;
+   u32 _df_0 = r1;
+   u32 _eps_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = f32_rewrap(f32_unbox(_s_0) / f32_unbox(_df_0));
+     Term _a_1 = f32_rewrap(f32_unbox(_a_0) + f32_unbox(_eps_0));
+     Term _a_2 = f32_rewrap((f32)sqrt(f32_unbox(_a_1)));
+@@ -10618,7 +10400,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rmsb_dot(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, u32 r4, Term r5, u64 q5, u32 r6, Term r7, u64 q7, u32 r8, Term r9, u64 q9, u32 r10) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h7 = r7;
+   Term h9 = r9;
+@@ -10688,7 +10469,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rmsb_row3(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, u32 r9) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term h6 = r6;
+@@ -10704,7 +10484,7 @@
+   Term _q_1 = r7;
+   Term _q_2 = r8;
+   u32 _q_3 = r9;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _q_0 == h6 ? q6 : blk_loc(e.mem, _q_0);
+     Term _at_1 = blk_at(_q_0, _off_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -10729,14 +10509,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Ew_zip_0(Env e, THR Term* o, Term r0, Term r1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term _r_0 = r0;
+   Term _c_0 = r1;
+   Term _a_0 = r2;
+   Term _b_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _a_0 == h2 ? q2 : blk_loc(e.mem, _a_0);
+     Term _at_1 = blk_at(_a_0, 0ull, 0);
+     u32 _c_1 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -10759,7 +10538,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rms_w(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5, u32 r6, Term r7, u64 q7, u32 r8) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term h7 = r7;
+@@ -10822,7 +10600,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ts_pairs(Env e, THR Term* o, Term r0, u32 r1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term _k_0 = r0;
+   u32 _i_0 = r1;
+@@ -10853,12 +10630,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ts_carry(Env e, THR Term* o, u32 r0, u32 r1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   u32 _odd_0 = r0;
+   u32 _m_0 = r1;
+   Term _a_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     if (_odd_0 == 1) {
+       Term _at_0 = _a_0 == h2 ? q2 : blk_loc(e.mem, _a_0);
+       Term _at_1 = blk_at(_a_0, U32_BIN(_m_0, -, 1ull), 0);
+@@ -10877,14 +10653,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_lnb_f2(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _r_0 = r0;
+   Term _r_1 = r1;
+   Term _r_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _r_1;
+     o[1] = _r_2;
+     o[2] = _r_0;
+@@ -10894,12 +10669,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Mat_dump(Env e, THR Term* o, Term r0, Term r1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term _r_0 = r0;
+   Term _c_0 = r1;
+   Term _m_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_Mat_to_list(e, _o_0, _r_0, _c_0, _m_0, _m_0 == h2 ? q2 : blk_loc(e.mem, _m_0)) == 0) {
+       return 0;
+@@ -10916,7 +10690,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Mat_restore(Env e, THR Term* o, Term r0, Term r1, Term r2, u64 q2, Term r3, u64 q3, u32 r4) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term _r_0 = r0;
+@@ -10924,7 +10697,7 @@
+   Term _m_0 = r2;
+   Term _xs_0 = r3;
+   u32 _off_0 = r4;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _r_0, _c_0);
+     Term _a_1 = ((u64)(u32)(_a_0));
+     Term _at_0 = _xs_0 == h3 ? q3 : blk_loc(e.mem, _xs_0);
+@@ -10947,7 +10720,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Mat_store(Env e, THR Term* o, Term r0, Term r1, Term r2, u64 q2, Term r3, u64 q3, u32 r4) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term _r_0 = r0;
+@@ -10955,7 +10727,7 @@
+   Term _m_0 = r2;
+   Term _xs_0 = r3;
+   u32 _off_0 = r4;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _r_0, _c_0);
+     Term _a_1 = ((u64)(u32)(_a_0));
+     Term _at_0 = _m_0 == h2 ? q2 : blk_loc(e.mem, _m_0);
+@@ -10978,9 +10750,8 @@
+ }
+ 
+ INLINE Term spin_Cmp_is_le(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _c_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     if (_c_0 == 2) {
+       o[0] = 0;
+     } else {
+@@ -10992,10 +10763,9 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_new(Env e, THR Term* o, Term r0, u32 r1) {
+-  u32 wpoll = 0;
+   Term _n_0 = r0;
+   u32 _v16_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     if (_v16_0 == 1) {
+       Term _o_0[1];
+       if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ph_words(e, _o_0, _n_0) == 0) {
+@@ -11033,7 +10803,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_adamh_leaf(Env e, THR Term* o, Term r0, Term r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, Term r13, u64 q13, Term r14, u64 q14, Term r15, u64 q15) {
+-  u32 wpoll = 0;
+   Term h13 = r13;
+   Term h14 = r14;
+   Term h15 = r15;
+@@ -11053,7 +10822,7 @@
+   Term _wa_0 = r13;
+   Term _ga_0 = r14;
+   Term _t_0 = r15;
+-  WL_SPIN
++  for (;;) {
+     if (_o_0 == 2) {
+       if (term_aux(_t_0) == CID_0xe1214263ebd97956a02f4f3ea7544c84_main_PLeaf) {
+         u64 _sp_0 = term_loc(_t_0);
+@@ -11137,7 +10906,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ssq(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3, u32 r4) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term _k_0 = r0;
+   u32 _i_0 = r1;
+@@ -11173,7 +10941,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rmsb_row2(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, u32 r9) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term h6 = r6;
+@@ -11189,7 +10956,7 @@
+   Term _dg_0 = r7;
+   Term _q_0 = r8;
+   u32 _q_1 = r9;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rms_inv(e, _o_0, _q_1, _df_0, _eps_0) == 0) {
+       return 0;
+@@ -11222,14 +10989,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Mat_add(Env e, THR Term* o, Term r0, Term r1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term _r_0 = r0;
+   Term _c_0 = r1;
+   Term _a_0 = r2;
+   Term _b_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Ew_zip_0(e, _o_0, _r_0, _c_0, _a_0, _a_0 == h2 ? q2 : blk_loc(e.mem, _a_0), _b_0, _b_0 == h3 ? q3 : blk_loc(e.mem, _b_0)) == 0) {
+       return 0;
+@@ -11242,12 +11008,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_g_add_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _r2_0 = r0;
+   Term _r2_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _r2_1);
+     o[0] = _r2_0;
+   break;
+@@ -11256,7 +11021,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rmsf_row2(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, u32 r7) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term h6 = r6;
+@@ -11268,7 +11032,7 @@
+   Term _y_0 = r5;
+   Term _r_0 = r6;
+   u32 _r_1 = r7;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rms_inv(e, _o_0, _r_1, _df_0, _eps_0) == 0) {
+       return 0;
+@@ -11292,7 +11056,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_OptState_join(Env e, THR Term* o, u32 r0, Term r1, u64 q1, Term r2, u64 q2, u32 r3, Term r4, u64 q4, Term r5, u64 q5) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term h4 = r4;
+@@ -11303,7 +11066,7 @@
+   u32 _b_0 = r3;
+   Term _b_1 = r4;
+   Term _b_2 = r5;
+-  WL_SPIN
++  for (;;) {
+     if (_a_0 == 1) {
+       if (_b_0 == 1) {
+         o[0] = 1;
+@@ -11376,11 +11139,10 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ts_first(Env e, THR Term* o, Term r0, u64 q0, u32 r1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term _r_0 = r0;
+   u32 _r_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _r_0);
+     o[0] = _r_1;
+   break;
+@@ -11389,11 +11151,10 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ts_pass(Env e, THR Term* o, u32 r0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   u32 _m_0 = r0;
+   Term _a_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _a_1 = ((u32)(2ull) == 0 ? _m_0 : U32_BIN(_m_0, -, U32_QUO((u32)(_m_0), (u32)(2ull)) * 2ull));
+     Term _a_2 = ((u32)(2ull) == 0 ? 0 : (u64)U32_QUO((u32)(_m_0), (u32)(2ull)));
+     Term _o_0[1];
+@@ -11411,7 +11172,6 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_read_l(Env e, THR Term* o, Term r0, u32 r1, Term r2, u64 q2, Term r3, u64 q3, u32 r4) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term _mleft_0 = r0;
+@@ -11457,12 +11217,11 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_Mat_to_list2(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _al_0 = r0;
+   Term _al_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _al_0;
+     o[1] = _al_1;
+   break;
+@@ -11471,10 +11230,9 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_fst_nat(Env e, THR Term* o, Term r0, Term r1) {
+-  u32 wpoll = 0;
+   Term _r_0 = r0;
+   Term _r_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _r_0;
+   break;
+   }
+@@ -11482,12 +11240,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Opt_sgd_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _q_0 = r0;
+   Term _q_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+     o[2] = 0;
+@@ -11499,14 +11256,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Opt_mom_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _q_0 = r0;
+   Term _q_1 = r1;
+   Term _q_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+     o[2] = 1;
+@@ -11518,7 +11274,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Opt_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -11527,7 +11282,7 @@
+   Term _q_1 = r1;
+   Term _q_2 = r2;
+   Term _q_3 = r3;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+     o[2] = 2;
+@@ -11539,7 +11294,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_adamh_mat(Env e, THR Term* o, Term r0, Term r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, Term r13, u64 q13, Term r14, u64 q14, Term r15, u64 q15) {
+-  u32 wpoll = 0;
+   Term h13 = r13;
+   Term h14 = r14;
+   Term h15 = r15;
+@@ -11559,7 +11313,7 @@
+   Term _wa_0 = r13;
+   Term _ga_0 = r14;
+   Term _t_0 = r15;
+-  WL_SPIN
++  for (;;) {
+     if (term_aux(_t_0) == CID_0xe1214263ebd97956a02f4f3ea7544c84_main_PNew) {
+       u32 _v16_0 = term_loc(_t_0);
+       Term _o_11[1];
+@@ -11592,7 +11346,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rmsb_row(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term h6 = r6;
+@@ -11607,7 +11360,7 @@
+   Term _s_2 = r6;
+   Term _s_3 = r7;
+   Term _s_4 = r8;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _s_0 == h4 ? q4 : blk_loc(e.mem, _s_0);
+     Term _at_1 = blk_at(_s_0, _off_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -11630,14 +11383,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Mat_sum2(Env e, THR Term* o, Term r0, Term r1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term _r_0 = r0;
+   Term _c_0 = r1;
+   Term _a_0 = r2;
+   Term _b_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Mat_add(e, _o_0, _r_0, _c_0, _a_0, _a_0 == h2 ? q2 : blk_loc(e.mem, _a_0), _b_0, _b_0 == h3 ? q3 : blk_loc(e.mem, _b_0)) == 0) {
+       return 0;
+@@ -11653,14 +11405,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_gain_bwd_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _p_0 = r0;
+   Term _dx_0 = r1;
+   Term _g_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _p_0;
+     o[1] = _dx_0;
+     o[2] = _g_0;
+@@ -11670,7 +11421,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rmsf_row(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term h5 = r5;
+   Term h6 = r6;
+@@ -11681,7 +11431,7 @@
+   Term _s_0 = r4;
+   Term _s_1 = r5;
+   Term _s_2 = r6;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _s_0 == h4 ? q4 : blk_loc(e.mem, _s_0);
+     Term _at_1 = blk_at(_s_0, _off_0, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -11702,7 +11452,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ts_go(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term _f_0 = r0;
+   u32 _done_0 = r1;
+@@ -11765,7 +11514,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_store_cells(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3, u32 r4, Term r5, u64 q5) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h5 = r5;
+   Term _left_0 = r0;
+@@ -11807,13 +11555,12 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_mat_store_fin(Env e, THR Term* o, u32 r0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   u32 _off_0 = r0;
+   Term _q_0 = r1;
+   Term _q_1 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_0;
+     o[1] = _q_1;
+     o[2] = _off_0;
+@@ -11823,7 +11570,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_load_cells(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3, u32 r4, Term r5, u64 q5) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h5 = r5;
+   Term _left_0 = r0;
+@@ -11865,13 +11611,12 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_mat_restore_fin(Env e, THR Term* o, u32 r0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   u32 _off_0 = r0;
+   Term _q_0 = r1;
+   Term _q_1 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _q_1;
+     o[1] = _q_0;
+     o[2] = _off_0;
+@@ -11881,12 +11626,11 @@
+ }
+ 
+ INLINE Term spin_0x0f6479f09ada7ae614e64e31e8f5a730_main_Mat_to_list(Env e, THR Term* o, Term r0, Term r1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term _r_0 = r0;
+   Term _c_0 = r1;
+   Term _m_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _r_0, _c_0);
+     Term _at_0 = _m_0 == h2 ? q2 : blk_loc(e.mem, _m_0);
+     Term _at_1 = blk_at(_m_0, 0ull, 0);
+@@ -11908,12 +11652,11 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_mat_dump_fin(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _ml_0 = r0;
+   Term _ml_1 = r1;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _ml_0;
+     o[1] = _ml_1;
+   break;
+@@ -11922,7 +11665,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rmsb_rows(Env e, THR Term* o, Term r0, u32 r1, Term r2, u32 r3, u32 r4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7, Term r8, u64 q8, Term r9, u64 q9) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h6 = r6;
+   Term h7 = r7;
+@@ -11985,7 +11727,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rms_b2(Env e, THR Term* o, Term r0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term h3 = r3;
+@@ -11999,7 +11740,7 @@
+   Term _s_2 = r4;
+   Term _s_3 = r5;
+   Term _s_4 = r6;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _s_0);
+     term_sink(e, _s_1);
+     u64 _nd_0 = heap_alloc(e, 0);
+@@ -12031,7 +11772,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rmsf_rows(Env e, THR Term* o, Term r0, u32 r1, Term r2, u32 r3, u32 r4, Term r5, u64 q5, Term r6, u64 q6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h5 = r5;
+   Term h6 = r6;
+   Term h7 = r7;
+@@ -12084,14 +11824,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rms_f2(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+   Term _s_0 = r0;
+   Term _s_1 = r1;
+   Term _s_2 = r2;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _s_1;
+     o[1] = _s_2;
+     o[2] = _s_0;
+@@ -12101,11 +11840,10 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_tree_sum(Env e, THR Term* o, u32 r0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   u32 _m_0 = r0;
+   Term _a_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ts_go(e, _o_0, 32ull, U32_BIN(_m_0, <=, 1ull), _m_0, _a_0, _a_0 == h1 ? q1 : blk_loc(e.mem, _a_0)) == 0) {
+       return 0;
+@@ -12117,7 +11855,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rms_fwd(Env e, THR Term* o, Term r0, Term r1, u32 r2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h4 = r4;
+   Term _n_0 = r0;
+@@ -12125,7 +11862,7 @@
+   u32 _eps_0 = r2;
+   Term _p_0 = r3;
+   Term _x_0 = r4;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_zeros_a(e, _o_0, nat_mul(e, _n_0, _d_0)) == 0) {
+       return 0;
+@@ -12147,7 +11884,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_rms_bwd(Env e, THR Term* o, Term r0, Term r1, u32 r2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, Term r6, u64 q6) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h4 = r4;
+   Term h5 = r5;
+@@ -12159,7 +11895,7 @@
+   Term _x_0 = r4;
+   Term _dy_0 = r5;
+   Term _gacc_0 = r6;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_zeros_a(e, _o_0, nat_mul(e, _n_0, _d_0)) == 0) {
+       return 0;
+@@ -12185,7 +11921,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_mat_step(Env e, THR Term* o, Term r0, Term r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, Term r13, u64 q13, Term r14, u64 q14, u32 r15, Term r16, u64 q16, Term r17, u64 q17) {
+-  u32 wpoll = 0;
+   Term h13 = r13;
+   Term h14 = r14;
+   Term h16 = r16;
+@@ -12208,7 +11943,7 @@
+   u32 _st_0 = r15;
+   Term _st_1 = r16;
+   Term _st_2 = r17;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[5];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Opt_mat(e, _o_0, _r_0, _c_0, _op_0, _op_1, _op_2, _op_3, _op_4, _op_5, _op_6, _op_7, _op_8, _op_9, _op_10, _p_0, _p_0 == h13 ? q13 : blk_loc(e.mem, _p_0), _g_0, _g_0 == h14 ? q14 : blk_loc(e.mem, _g_0), _st_0, _st_1, _st_1 == h16 ? q16 : blk_loc(e.mem, _st_1), _st_2, _st_2 == h17 ? q17 : blk_loc(e.mem, _st_2)) == 0) {
+       return 0;
+@@ -12228,7 +11963,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_mse_l(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3, Term r4, u64 q4, u32 r5, Term r6, u64 q6, u32 r7) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h4 = r4;
+   Term h6 = r6;
+@@ -12299,7 +12033,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_mse_fin(Env e, THR Term* o, u32 r0, u32 r1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term h4 = r4;
+@@ -12308,7 +12041,7 @@
+   Term _r_0 = r2;
+   Term _r_1 = r3;
+   Term _r_2 = r4;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _r_1);
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_tree_sum(e, _o_0, _m_0, _r_2, _r_2 == h4 ? q4 : blk_loc(e.mem, _r_2)) == 0) {
+@@ -12322,10 +12055,9 @@
+ }
+ 
+ INLINE Term spin_hsh(Env e, THR Term* o, u32 r0, u32 r1) {
+-  u32 wpoll = 0;
+   u32 _i_0 = r0;
+   u32 _s_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = U32_BIN(_i_0, *, 2654435761ull);
+     Term _a_1 = U32_BIN(_s_0, *, 40503ull);
+     u32 _x0_0 = U32_BIN(_a_0, +, _a_1);
+@@ -12340,14 +12072,13 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_MSE(Env e, THR Term* o, Term r0, Term r1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term _n_0 = r0;
+   Term _c_0 = r1;
+   Term _y_0 = r2;
+   Term _t_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _n_0, _c_0);
+     Term _a_1 = nat_mul(e, _n_0, _c_0);
+     Term _a_2 = nat_mul(e, _n_0, _c_0);
+@@ -12379,7 +12110,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_OptCfg_c1(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8) {
+-  u32 wpoll = 0;
+   u32 _cfg_0 = r0;
+   u32 _cfg_1 = r1;
+   u32 _cfg_2 = r2;
+@@ -12389,7 +12119,7 @@
+   u32 _cfg_6 = r6;
+   u32 _cfg_7 = r7;
+   u32 _cfg_8 = r8;
+-  WL_SPIN
++  for (;;) {
+     if (_cfg_0 == 2) {
+       o[0] = _cfg_6;
+     } else if (_cfg_0 == 3) {
+@@ -12405,7 +12135,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_OptCfg_c2(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8) {
+-  u32 wpoll = 0;
+   u32 _cfg_0 = r0;
+   u32 _cfg_1 = r1;
+   u32 _cfg_2 = r2;
+@@ -12415,7 +12144,7 @@
+   u32 _cfg_6 = r6;
+   u32 _cfg_7 = r7;
+   u32 _cfg_8 = r8;
+-  WL_SPIN
++  for (;;) {
+     if (_cfg_0 == 2) {
+       o[0] = _cfg_7;
+     } else if (_cfg_0 == 3) {
+@@ -12431,7 +12160,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_Opt_at(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10) {
+-  u32 wpoll = 0;
+   u32 _cfg_0 = r0;
+   u32 _cfg_1 = r1;
+   u32 _cfg_2 = r2;
+@@ -12443,7 +12171,7 @@
+   u32 _cfg_8 = r8;
+   u32 _q1_0 = r9;
+   u32 _q2_0 = r10;
+-  WL_SPIN
++  for (;;) {
+     if (_cfg_0 == 0) {
+       o[0] = 0;
+       o[1] = _cfg_1;
+@@ -12511,7 +12239,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_ts5(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, Term r3, u64 q3, Term r4, u64 q4, u32 r5, Term r6, u64 q6, Term r7, u64 q7) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term h4 = r4;
+   Term h6 = r6;
+@@ -12524,7 +12251,7 @@
+   u32 _r_2 = r5;
+   Term _r_3 = r6;
+   Term _r_4 = r7;
+-  WL_SPIN
++  for (;;) {
+     o[0] = _r_0;
+     o[1] = _r_1;
+     o[2] = _r_2;
+@@ -12539,7 +12266,6 @@
+ }
+ 
+ INLINE Term spin_flat_v(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1, Term r2, u64 q2, Term r3, u64 q3, Term r4, u64 q4, Term r5, u64 q5, u32 r6) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term h2 = r2;
+@@ -12553,7 +12279,7 @@
+   Term _r_4 = r4;
+   Term _r_5 = r5;
+   u32 _r_6 = r6;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _r_0);
+     term_sink(e, _r_1);
+     term_sink(e, _r_2);
+@@ -12566,11 +12292,10 @@
+ }
+ 
+ INLINE Term spin_val(Env e, THR Term* o, u32 r0, u32 r1, u32 r2) {
+-  u32 wpoll = 0;
+   u32 _i_0 = r0;
+   u32 _s_0 = r1;
+   u32 _sc_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_hsh(e, _o_0, _i_0, _s_0) == 0) {
+       return 0;
+@@ -12585,14 +12310,13 @@
+ }
+ 
+ INLINE Term spin_0x7185f5844710249c5ac77956f6514eb7_main_MSE(Env e, THR Term* o, Term r0, Term r1, Term r2, u64 q2, Term r3, u64 q3) {
+-  u32 wpoll = 0;
+   Term h2 = r2;
+   Term h3 = r3;
+   Term _n_0 = r0;
+   Term _c_0 = r1;
+   Term _y_0 = r2;
+   Term _t_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_MSE(e, _o_0, _n_0, _c_0, _y_0, _y_0 == h2 ? q2 : blk_loc(e.mem, _y_0), _t_0, _t_0 == h3 ? q3 : blk_loc(e.mem, _t_0)) == 0) {
+       return 0;
+@@ -12605,9 +12329,8 @@
+ }
+ 
+ INLINE Term spin_______lib_mb_f2u(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _x_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     u32 _w_0 = ((_x_0 >> 0) & 1);
+     u32 _w_1 = ((_x_0 >> 1) & 1);
+     u32 _w_2 = ((_x_0 >> 2) & 1);
+@@ -12647,7 +12370,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_depth_go(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4) {
+-  u32 wpoll = 0;
+   Term _f_0 = r0;
+   u32 _ok_0 = r1;
+   u32 _n_0 = r2;
+@@ -12685,7 +12407,6 @@
+ }
+ 
+ INLINE Term spin_gen_l(Env e, THR Term* o, Term r0, u32 r1, u32 r2, u32 r3, Term r4, u64 q4) {
+-  u32 wpoll = 0;
+   Term h4 = r4;
+   Term _k_0 = r0;
+   u32 _i_0 = r1;
+@@ -12731,12 +12452,11 @@
+ }
+ 
+ INLINE Term spin_mse(Env e, THR Term* o, Term r0, u64 q0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h0 = r0;
+   Term h1 = r1;
+   Term _y_0 = r0;
+   Term _t_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[2];
+     if (spin_0x7185f5844710249c5ac77956f6514eb7_main_MSE(e, _o_0, nat_mul(e, 8ull, 64ull), ((u64)(576ull)), _y_0, _y_0 == h0 ? q0 : blk_loc(e.mem, _y_0), _t_0, _t_0 == h1 ? q1 : blk_loc(e.mem, _t_0)) == 0) {
+       return 0;
+@@ -12749,7 +12469,6 @@
+ }
+ 
+ INLINE Term spin_______lib_mb_hash_go(Env e, THR Term* o, Term r0, u32 r1, u32 r2, Term r3, u64 q3, u32 r4) {
+-  u32 wpoll = 0;
+   Term h3 = r3;
+   Term _left_0 = r0;
+   u32 _i_0 = r1;
+@@ -12788,12 +12507,11 @@
+ }
+ 
+ INLINE Term spin_gen(Env e, THR Term* o, Term r0, Term r1, u32 r2, u32 r3) {
+-  u32 wpoll = 0;
+   Term _r_0 = r0;
+   Term _c_0 = r1;
+   u32 _s_0 = r2;
+   u32 _sc_0 = r3;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = nat_mul(e, _r_0, _c_0);
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_zeros_a(e, _o_0, nat_mul(e, _r_0, _c_0)) == 0) {
+@@ -12810,9 +12528,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_bits(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _x_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     u32 _w_0 = ((_x_0 >> 0) & 1);
+     u32 _w_1 = ((_x_0 >> 1) & 1);
+     u32 _w_2 = ((_x_0 >> 2) & 1);
+@@ -12852,10 +12569,9 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_beta_ok(Env e, THR Term* o, u32 r0, u32 r1) {
+-  u32 wpoll = 0;
+   u32 _b_0 = r0;
+   u32 _c_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _a_0 = f32_rewrap(f32_unbox(1065353216ull) - f32_unbox(_b_0));
+     u32 _d_0 = f32_rewrap(f32_unbox(_a_0) - f32_unbox(_c_0));
+     Term _o_0[1];
+@@ -12874,13 +12590,12 @@
+ }
+ 
+ INLINE Term spin_IO_die(Env e, THR Term* o, u32 r0, Term r1, u64 q1, Term r2, u64 q2) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term h2 = r2;
+   u32 _code_0 = r0;
+   Term _msg_0 = r1;
+   Term _k_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     term_sink(e, _k_0);
+     u64 _nd_0 = heap_alloc(e, 1);
+     e.mem[_nd_0 + 0] = _code_0;
+@@ -12892,11 +12607,10 @@
+ }
+ 
+ INLINE Term spin_______lib_mb_hash(Env e, THR Term* o, Term r0, Term r1, u64 q1) {
+-  u32 wpoll = 0;
+   Term h1 = r1;
+   Term _n_0 = r0;
+   Term _a_0 = r1;
+-  WL_SPIN
++  for (;;) {
+     Term _at_0 = _a_0 == h1 ? q1 : blk_loc(e.mem, _a_0);
+     Term _at_1 = blk_at(_a_0, 0ull, 0);
+     u32 _c_0 = blk_read(e.mem, 0, _at_0, _at_1 + 0);
+@@ -12912,9 +12626,8 @@
+ }
+ 
+ INLINE Term spin_ones(Env e, THR Term* o, Term r0) {
+-  u32 wpoll = 0;
+   Term _c_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_depth(e, _o_0, _c_0) == 0) {
+       return 0;
+@@ -12928,11 +12641,10 @@
+ }
+ 
+ INLINE Term spin_w(Env e, THR Term* o, Term r0, Term r1, u32 r2) {
+-  u32 wpoll = 0;
+   Term _r_0 = r0;
+   Term _c_0 = r1;
+   u32 _s_0 = r2;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_gen(e, _o_0, _r_0, _c_0, _s_0, 889192448ull) == 0) {
+       return 0;
+@@ -12944,7 +12656,6 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_OptCfg_ok(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8) {
+-  u32 wpoll = 0;
+   u32 _cfg_0 = r0;
+   u32 _cfg_1 = r1;
+   u32 _cfg_2 = r2;
+@@ -12954,7 +12665,7 @@
+   u32 _cfg_6 = r6;
+   u32 _cfg_7 = r7;
+   u32 _cfg_8 = r8;
+-  WL_SPIN
++  for (;;) {
+     if (_cfg_0 == 2) {
+       Term _o_0[1];
+       if (spin_0xe1214263ebd97956a02f4f3ea7544c84_main_beta_ok(e, _o_0, _cfg_2, _cfg_6) == 0) {
+@@ -13006,9 +12717,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_q_start(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _ok_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     if (_ok_0 == 1) {
+       o[0] = 0ull;
+     } else {
+@@ -13020,9 +12730,8 @@
+ }
+ 
+ INLINE Term spin_input(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _step_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_gen(e, _o_0, nat_mul(e, 8ull, 64ull), ((u64)(576ull)), U32_BIN(1000ull, +, _step_0), 939524096ull) == 0) {
+       return 0;
+@@ -13034,9 +12743,8 @@
+ }
+ 
+ INLINE Term spin_target(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _step_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     Term _o_0[1];
+     if (spin_gen(e, _o_0, nat_mul(e, 8ull, 64ull), ((u64)(576ull)), U32_BIN(2000ull, +, _step_0), 939524096ull) == 0) {
+       return 0;
+@@ -13048,9 +12756,8 @@
+ }
+ 
+ INLINE Term spin_0xe1214263ebd97956a02f4f3ea7544c84_main_cfg_stop(Env e, THR Term* o, u32 r0) {
+-  u32 wpoll = 0;
+   u32 _ok_0 = r0;
+-  WL_SPIN
++  for (;;) {
+     if (_ok_0 == 1) {
+       o[0] = term_clo(FID_spin_0xe1214263ebd97956a02f4f3ea7544c84_main_cfg_stop_c0, 0);
+     } else {
+@@ -13089,7 +12796,6 @@
+   r0 = t;
+ #if DEVICE
+   u32 fid   = FID_ENTER;
+-  u32 wpoll = 0;
+   WL_SPIN
+   switch (fid) {
+ #else
+@@ -51097,18 +50803,14 @@
+     return 0;
+   }
+   a32_store(get, *get + 1);
+-  u32 spin = 0;
+   for (;;) {
+     Term r = work_loop(e, stk, t, seq);
+-    if (r == 0) {
++    if (r == 0 || err_seen(H)) {
+       return 2;
+     }
+     if ((u32)H[task_tail(r) + 1] == 0) {
+       bool nofk = fid_nofk(term_aux(r));
+       Term k    = H[task_tail(r)];
+-      if (err_spun(H, &spin)) {
+-        return 2;
+-      }
+       if (stride != 0 && nofk && (DEVICE || k == TERM_HOLE
+         || !fid_resw(term_aux(k)) || fid_nofk(term_aux(k)))) {
+         ring_push(H, ring_pick(base, stride, cur), r);
+@@ -51201,7 +50903,8 @@
+   u32 stride = grids == 1 ? CUBE_G : 1;
+   u32 me     = row * CUBE_T + stride * lane;
+   u32 rg     = pass == 1 ? ring_flip(me) : me;
+-  Env e      = { H, H + ALC_OFF + me };
++  u32 stop   = 0;
++  Env e      = { H, H + ALC_OFF + me, &stop };
+   DEV Term* stk = (DEV Term*)(H + STAK_OFF + me);
+   if (lane == 0) {
+     for (u32 i = 0; i < 3; i += 1) {
