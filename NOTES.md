@@ -720,3 +720,16 @@ An upstream draft is in my private notes. Upstream main still has both.
   `llama-token`, with its run of record (`results/2026-11-25-2.0.40/`), and the dashboard. GitHub Pages is on with
   GitHub Actions as its source; the merge's Dashboard run (46806976073) drew and deployed the site, and
   https://nuxyel.github.io/metalbend/ answers 200.
+
+## Bend 2.0.41's finding (#7), recounted on my machine (2026-12-19)
+
+- The tracker's run on ubuntu-24.04 (clang 18.1.3) found six workloads at +1.86% to 2.26x instructions, bisected to
+  bendlang/bend#2087, and llama-token failing to compile. With `scripts/count.sh` here (clang 23.1.3): gemm-tile8
+  +10.19%, block-step +6.37%, gemm-fork +6.33%, attention-step +4.50%, mnist-fork +3.90%, mnist-step +0.15%; every
+  output its oracle. #2087's parent counts gemm-tile8 exactly as 2.0.40 does, and #2087 itself as 2.0.41.
+- In gemm-tile8 the extra instructions are all in `gemm_any_k3`'s body, with the same reads and writes; its C is
+  unchanged but for #2087's loop macro, and clang vectorizes the dot product differently. The size of the step
+  depends on the clang.
+- llama-token stops checking in bend-ml-llama's `gqa_head`, bendlang/bend#2420; with bendlang/bend#2427 applied on
+  2.0.41 it checks, the hash is the oracle's, +0.22% instructions.
+- The working pin stays 2.0.40.
