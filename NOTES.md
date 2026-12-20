@@ -733,3 +733,15 @@ An upstream draft is in my private notes. Upstream main still has both.
 - llama-token stops checking in bend-ml-llama's `gqa_head`, bendlang/bend#2420; with bendlang/bend#2427 applied on
   2.0.41 it checks, the hash is the oracle's, +0.22% instructions.
 - The working pin stays 2.0.40.
+
+## conv2d-step, the seventeenth workload (2026-12-19)
+
+- BendTorch 2.1.0's `Conv2dNB` (8 images of 16 x 16, 8 channels in, 16 out, 3 x 3, padding 1), 100 AdamW steps under
+  MSE: the patch gather and its gradient, which BendTorch walks with `Nat.div` per cell at 2.1.0 (its PR #54 replaces
+  that with counters, for a later version). Oracle `9e468e0a5a053a78` on 1 and 16 threads and in its C target, the same
+  bits at the first build. Five mutants, one surviving by design: the input's gradient of a first layer is dropped.
+- Cachegrind (`scripts/count.sh`, clang 23.1.3): 22,980,045,881 instructions on 2.0.40, 15,195,573,488 on 2.0.41
+  (-33.9%), D1 misses flat, the same hash. Not bisected yet; it is the first workload 2.0.41 makes cheaper, while the
+  six of #7 got dearer.
+- Busy machine, for the record only: 1.59 s on one thread, 1.56 s on 16 (the gather and the scatter run one after
+  another), 0.12 s for the C target.
