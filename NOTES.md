@@ -713,3 +713,37 @@ An upstream draft is in my private notes. Upstream main still has both.
   whole `make mutate`).
 - Rebased onto devel after `results/2026-11-08-2.0.32-2.0.34/` landed: the page lists it among the release runs
   (2.0.32 to 2.0.35, idle by the preflight), so the 2.0.32-2.0.35 cycles left above are in. `make test` passes.
+
+## Release v1.2.0: llama-token and the dashboard (2026-12-02)
+
+- PR #6, CI green, merged as 7018587, tag `v1.2.0`, GitHub release. A minor release: the sixteenth workload,
+  `llama-token`, with its run of record (`results/2026-11-25-2.0.40/`), and the dashboard. GitHub Pages is on with
+  GitHub Actions as its source; the merge's Dashboard run (46806976073) drew and deployed the site, and
+  https://nuxyel.github.io/metalbend/ answers 200.
+
+## Bend 2.0.41's finding (#7), recounted on my machine (2026-12-19)
+
+- The tracker's run on ubuntu-24.04 (clang 18.1.3) found six workloads at +1.86% to 2.26x instructions, bisected to
+  bendlang/bend#2087, and llama-token failing to compile. With `scripts/count.sh` here (clang 23.1.3): gemm-tile8
+  +10.19%, block-step +6.37%, gemm-fork +6.33%, attention-step +4.50%, mnist-fork +3.90%, mnist-step +0.15%; every
+  output its oracle. #2087's parent counts gemm-tile8 exactly as 2.0.40 does, and #2087 itself as 2.0.41.
+- In gemm-tile8 the extra instructions are all in `gemm_any_k3`'s body, with the same reads and writes; its C is
+  unchanged but for #2087's loop macro, and clang vectorizes the dot product differently. The size of the step
+  depends on the clang.
+- llama-token stops checking in bend-ml-llama's `gqa_head`, bendlang/bend#2420; with bendlang/bend#2427 applied on
+  2.0.41 it checks, the hash is the oracle's, +0.22% instructions.
+- The working pin stays 2.0.40.
+
+## conv2d-step, the seventeenth workload (2026-12-19)
+
+- BendTorch 2.1.0's `Conv2dNB` (8 images of 16 x 16, 8 channels in, 16 out, 3 x 3, padding 1), 100 AdamW steps under
+  MSE: the patch gather and its gradient, which BendTorch walks with `Nat.div` per cell at 2.1.0 (its PR #54 replaces
+  that with counters, for a later version). Oracle `9e468e0a5a053a78` on 1 and 16 threads and in its C target, the same
+  bits at the first build. Five mutants, one surviving by design: the input's gradient of a first layer is dropped.
+- Cachegrind (`scripts/count.sh`, clang 23.1.3): 22,980,045,881 instructions on 2.0.40, 15,195,573,488 on 2.0.41
+  (-33.9%), D1 misses flat, the same hash: the first workload 2.0.41 makes cheaper, while the six of #7 got dearer.
+  `scripts/bisect.sh conv2d-step v2.0.40 v2.0.41 ir`: 7 steps to bendlang/bend#2173 (0e2f38f7, -33.15% at that
+  commit), which makes `Nat.div` and `Nat.mod` one native division each. The gather's per-cell `Nat.div`/`Nat.mod`
+  is what got cheaper. The same commit is the one behind llama-token's failed proof (bendlang/bend#2420).
+- Busy machine, for the record only: 1.59 s on one thread, 1.56 s on 16 (the gather and the scatter run one after
+  another), 0.12 s for the C target.

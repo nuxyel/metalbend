@@ -44,6 +44,7 @@ LABELS = {
     "read-bf16": "14 MB BF16 safetensors read",
     "bpe-encode": "BPE tokenizer, train and encode",
     "llama-token": "Llama token through the cache",
+    "conv2d-step": "3x3 convolution, forward + backward",
 }
 NOTES = {
     "gemm-tile8": "a sequential loop by design",
@@ -53,6 +54,7 @@ NOTES = {
     "rmsnorm-step": "its loops run one after another",
     "read-native": "slower: starting the workers costs more",
     "read-binary": "slower: starting the workers costs more",
+    "conv2d-step": "its gather and scatter run one after another",
 }
 
 
