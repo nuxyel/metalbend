@@ -747,3 +747,9 @@ An upstream draft is in my private notes. Upstream main still has both.
   is what got cheaper. The same commit is the one behind llama-token's failed proof (bendlang/bend#2420).
 - Busy machine, for the record only: 1.59 s on one thread, 1.56 s on 16 (the gather and the scatter run one after
   another), 0.12 s for the C target.
+
+## Release v1.3.0: conv2d-step (2026-12-20)
+
+- PR #8, CI green, merged as c4643e0, tag `v1.3.0`, GitHub release. A minor release: the seventeenth workload,
+  `conv2d-step`, and 2.0.41's finding recounted on my machine. The tracker runs `conv2d-step` from the next Bend
+  release on.
