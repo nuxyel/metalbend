@@ -741,7 +741,9 @@ An upstream draft is in my private notes. Upstream main still has both.
   that with counters, for a later version). Oracle `9e468e0a5a053a78` on 1 and 16 threads and in its C target, the same
   bits at the first build. Five mutants, one surviving by design: the input's gradient of a first layer is dropped.
 - Cachegrind (`scripts/count.sh`, clang 23.1.3): 22,980,045,881 instructions on 2.0.40, 15,195,573,488 on 2.0.41
-  (-33.9%), D1 misses flat, the same hash. Not bisected yet; it is the first workload 2.0.41 makes cheaper, while the
-  six of #7 got dearer.
+  (-33.9%), D1 misses flat, the same hash: the first workload 2.0.41 makes cheaper, while the six of #7 got dearer.
+  `scripts/bisect.sh conv2d-step v2.0.40 v2.0.41 ir`: 7 steps to bendlang/bend#2173 (0e2f38f7, -33.15% at that
+  commit), which makes `Nat.div` and `Nat.mod` one native division each. The gather's per-cell `Nat.div`/`Nat.mod`
+  is what got cheaper. The same commit is the one behind llama-token's failed proof (bendlang/bend#2420).
 - Busy machine, for the record only: 1.59 s on one thread, 1.56 s on 16 (the gather and the scatter run one after
   another), 0.12 s for the C target.
