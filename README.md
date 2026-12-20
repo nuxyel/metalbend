@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/nuxyel/metalbend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nuxyel/metalbend/actions/workflows/ci.yml)
 
-Sixteen real machine-learning workloads for Bend 2's compiler, run on every Bend release. Each one is checked by its
+Seventeen real machine-learning workloads for Bend 2's compiler, run on every Bend release. Each one is checked by its
 exact output and measured against a handwritten C program that prints the same bits, and when a release makes one
 slower, MetalBend finds the commit that did it.
 
@@ -62,6 +62,7 @@ The workloads import my published BendHub packages at pinned versions (`bend-ml-
 | `read-bf16` | two SmolLM2-135M layers read as BF16 from a safetensors file with bendtorch-load | yes | |
 | `bpe-encode` | bend-ml-bpe-tokenizer: 256 merges trained, 32,768 words encoded to token ids | yes | |
 | `llama-token` | whole tokens of bend-ml-llama's forward pass through the key/value cache, at SmolLM2-135M's widths with 2 layers (since 2026-11-12; not in a run of record yet) | yes | |
+| `conv2d-step` | BendTorch 2.1.0's bias-free 3x3 convolution (8 images of 16 x 16, 8 to 16 channels), trained with AdamW (since 2026-12-19; not in a run of record yet) | yes | |
 
 Each workload's `README.md` says what it computes, which published package it comes from, how its C target keeps
 the same bits, what its oracle hashes and which mutants it must catch.
@@ -278,9 +279,9 @@ make mutate    # break the corpus and the tools on purpose; every mutant must be
 
 `oracles.tsv` holds each workload's hash, as `run.sh` records it, from a run where every version and every C target
 printed it. CI runs all but `make check-gpu` on every push, bits only (GitHub's runners cannot count with `perf`, and
-have no GPU). `make check-gpu` is local: with no toolkit or no GPU it says why and passes. `make mutate` has 93
-mutants: 86 caught, and 7 that survive with their reason written next to them (six compute the same bits, one changes
-what no run reaches). The three block workloads print a hash of their final weights and AdamW moments after the
+have no GPU). `make check-gpu` is local: with no toolkit or no GPU it says why and passes. `make mutate` has 98
+mutants: 90 caught, and 8 that survive with their reason written next to them (six compute the same bits, one changes
+what no run reaches, one changes a gradient no output depends on). The three block workloads print a hash of their final weights and AdamW moments after the
 losses, so one rounding changed inside a layer (SiLU's, say) is caught even when every loss keeps its bits.
 
 ## What it has found
